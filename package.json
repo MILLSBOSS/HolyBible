@@ -1,0 +1,19 @@
+{
+  "name": "holy-bible-ylt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Holy Bible - Young's Literal Translation reader app for iPhone and Android",
+  "scripts": {
+    "sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

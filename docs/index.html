@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7a1f1f">
+<title>Holy Bible YLT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Holy Bible">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE: quiet, reverent, a well-made pocket Bible
+   IDEA: a printed Bible page, red chapter numerals, ribbon bookmark
+   PICTURE: the text itself, set large and calm, with a red ribbon that drops when a page is saved
+   COLOUR and TYPE: white paper, near-black ink, deep scripture red #7a1f1f; Crimson Text
+   LAYOUT: thin top bar, one reading column, bottom sheets for tools */
+@font-face{font-family:Crimson;src:url(fonts/CrimsonText-Regular.ttf)}
+@font-face{font-family:Crimson;font-style:italic;src:url(fonts/CrimsonText-Italic.ttf)}
+@font-face{font-family:Crimson;font-weight:600;src:url(fonts/CrimsonText-SemiBold.ttf)}
+:root{--bg:#fff;--ink:#1d1b19;--mute:#76706a;--line:#e6e1da;--red:#7a1f1f;--sheet:#fff;--chip:#f4f1ec;
+--y:#ffe68a;--g:#c4ecb4;--b:#bcdcff;--p:#ffc8db;--sel:rgba(122,31,31,.12);--fs:19px}
+:root[data-mode=sepia]{--bg:#f6efe1;--ink:#2b241b;--mute:#7c6f5c;--line:#e3d7c1;--sheet:#fbf6ec;--chip:#ece2cf}
+:root[data-mode=dark]{--bg:#14110f;--ink:#e9e4dc;--mute:#9a9188;--line:#2d2824;--red:#e0857a;--sheet:#1e1a17;--chip:#2a2521;
+--y:rgba(255,214,80,.32);--g:rgba(120,210,110,.30);--b:rgba(100,170,255,.32);--p:rgba(255,120,170,.32);--sel:rgba(224,133,122,.2)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 Crimson,Georgia,serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;min-width:44px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
+display:flex;align-items:center;gap:4px}
+#where{flex:1;font-weight:600;font-size:19px;display:flex;align-items:center;justify-content:center;gap:4px}
+#where svg{width:16px;height:16px}
+#mark.on{color:var(--red)}#mark.on svg{fill:currentColor}
+main{max-width:680px;margin:0 auto;padding:18px max(22px,env(safe-area-inset-left)) calc(120px + env(safe-area-inset-bottom))}
+.ribbon{position:fixed;top:0;right:max(26px,10vw);width:18px;height:0;background:var(--red);z-index:4;transition:height .35s ease;
+clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 8px),0 100%)}
+.ribbon.on{height:calc(env(safe-area-inset-top) + 92px)}
+h1{font-weight:600;font-size:15px;letter-spacing:.02em;color:var(--mute);text-align:center;margin:8px 0 0}
+h2{font-weight:600;font-size:52px;line-height:1.05;color:var(--red);text-align:center;margin:0 0 14px}
+#text{font-size:var(--fs);line-height:1.62;text-align:justify;hyphens:auto}
+.v{border-radius:3px;padding:1px 0;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.v sup{font-size:.58em;color:var(--red);font-weight:600;margin-right:2px;font-family:Crimson,Georgia,serif}
+.v.y{background:var(--y)}.v.g{background:var(--g)}.v.b{background:var(--b)}.v.p{background:var(--p)}
+.v.sel{box-shadow:0 2px 0 var(--red)}
+.v.sel:not(.y):not(.g):not(.b):not(.p){background:var(--sel)}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:36px}
+.nav button{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--mute);font-size:16px}
+.nav button:disabled{opacity:.35}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--sheet);border-top:1px solid var(--line);
+border-radius:18px 18px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.12);padding:10px 16px calc(14px + env(safe-area-inset-bottom));
+transform:translateY(110%);transition:transform .25s ease}
+.sheet.open{transform:none}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.dot{width:40px;height:40px;min-width:40px;min-height:40px;border-radius:50%;border:2px solid var(--line)}
+.dot[data-c=y]{background:var(--y)}.dot[data-c=g]{background:var(--g)}.dot[data-c=b]{background:var(--b)}.dot[data-c=p]{background:var(--p)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:16px;background:var(--chip)}
+.pill.red{background:var(--red);color:#fff;border-color:var(--red)}
+#selinfo{text-align:center;color:var(--mute);font-size:14px;margin:2px 0 6px}
+.panel{position:fixed;inset:0;z-index:10;background:var(--bg);display:none;flex-direction:column;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.panel.open{display:flex}
+.ph{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid var(--line)}
+.ph b{flex:1;font-size:20px;font-weight:600;text-align:center}
+.pb{flex:1;overflow-y:auto;padding:14px 16px calc(30px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.tabs{display:flex;gap:6px;padding:10px 16px 0}
+.tabs button{flex:1;border-radius:10px;background:var(--chip);font-size:16px}
+.tabs button[aria-selected=true]{background:var(--red);color:#fff}
+.lbl{font-size:13px;color:var(--mute);margin:16px 0 8px;letter-spacing:.03em}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.books button,.chs button{background:var(--chip);border-radius:10px;font-size:16px;padding:6px 8px;text-align:left}
+.books button.cur,.chs button.cur{background:var(--red);color:#fff}
+.chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.chs button{text-align:center}
+.item{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.item .go{flex:1;text-align:left;padding:0;min-height:0}
+.item .ref{font-weight:600;color:var(--red);font-size:16px;display:block}
+.item .tx{font-size:16px;line-height:1.45;display:block;margin-top:2px}
+.item .sw{width:14px;height:14px;border-radius:50%;margin-top:6px;flex:none;border:1px solid var(--line)}
+.item .del{color:var(--mute);min-height:36px}
+.empty{color:var(--mute);text-align:center;padding:50px 20px;font-size:17px}
+.search{display:flex;gap:8px}
+.search input{flex:1;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+mark{background:var(--y);color:inherit;border-radius:2px}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:17px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:var(--chip);border-radius:10px;padding:4px 12px;font-size:16px}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.about{color:var(--mute);font-size:15px;line-height:1.55;margin-top:22px}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:20;
+background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:15px;transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#loading{text-align:center;color:var(--mute);padding:80px 0}
+@media (prefers-reduced-motion:reduce){.ribbon,.sheet,#toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="ribbon" id="ribbon"></div>
+<header>
+  <button id="menuBtn" aria-label="Saved pages and highlights"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></button>
+  <button id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+  <button id="where" aria-label="Choose book and chapter"><span id="whereTxt">Loading</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 19 9 5l5 14M6 14h6M15 19l3-8 3 8M16 17h4"/></svg></button>
+  <button id="mark" aria-label="Save this page"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-5-4-5 4z"/></svg></button>
+</header>
+
+<main>
+  <div id="loading">Opening the Bible…</div>
+  <h1 id="bk"></h1><h2 id="ch"></h2>
+  <div id="text"></div>
+  <div class="nav"><button id="prev">‹ Previous</button><button id="next">Next ›</button></div>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-label="Highlight">
+  <div id="selinfo"></div>
+  <div class="row">
+    <button class="dot" data-c="y" aria-label="Yellow"></button><button class="dot" data-c="g" aria-label="Green"></button>
+    <button class="dot" data-c="b" aria-label="Blue"></button><button class="dot" data-c="p" aria-label="Pink"></button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="pill" id="clearHl">Remove</button><button class="pill" id="copySel">Copy</button><button class="pill red" id="doneSel">Done</button>
+  </div>
+</div>
+
+<section class="panel" id="pickP" aria-label="Books">
+  <div class="ph"><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b id="pickT">Books</b><button id="pickBack" aria-label="Back to books" style="visibility:hidden"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button></div>
+  <div class="pb" id="pickB"></div>
+</section>
+
+<section class="panel" id="libP" aria-label="Library">
+  <div class="ph"><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>My Bible</b><span style="width:44px"></span></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tabS" aria-selected="true">Saved pages</button><button role="tab" id="tabH" aria-selected="false">Highlights</button></div>
+  <div class="pb" id="libB"></div>
+</section>
+
+<section class="panel" id="srchP" aria-label="Search">
+  <div class="ph"><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Search</b><span style="width:44px"></span></div>
+  <div class="pb">
+    <form class="search" id="sForm"><input id="sIn" type="search" placeholder="Word or phrase, e.g. shepherd" autocomplete="off"><button class="pill red" type="submit">Find</button></form>
+    <div id="sOut"></div>
+  </div>
+</section>
+
+<section class="panel" id="setP" aria-label="Settings">
+  <div class="ph"><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Reading</b><span style="width:44px"></span></div>
+  <div class="pb">
+    <div class="set"><span>Text size</span><div class="seg"><button id="fsDown" aria-label="Smaller text">A−</button><button id="fsUp" aria-label="Larger text">A+</button></div></div>
+    <div class="set"><span>Page</span><div class="seg" id="modeSeg"><button data-m="light">White</button><button data-m="sepia">Paper</button><button data-m="dark">Night</button></div></div>
+    <p class="about"><b>Young’s Literal Translation</b> (Robert Young, 1862; revised 1898). A word-for-word English translation of the Hebrew Old Testament and Greek New Testament. Public domain.<br><br>
+    Tap any verse to highlight it. Tap the bookmark at the top to save the page. Swipe left or right to turn chapters. Your highlights and saved pages are kept on this device.</p>
+  </div>
+</section>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='ylt-bible-v1';
+let B=null, S={bm:{},hl:{},last:[0,0],fs:19,mode:'',ts:0}, sel=new Set(), cloud=null, cloudT=0;
+
+/* ---------- storage: device first, account copy when available ---------- */
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S=Object.assign(S,v)}catch(e){}
+function save(){
+  S.ts=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(cloud){clearTimeout(cloudT);cloudT=setTimeout(()=>{cloud.set({s:JSON.stringify(S)}).catch(()=>{})},800)}
+}
+function snapVal(x){if(!x)return null;if(typeof x.data==='function')return x.data();if(x.data&&typeof x.data==='object')return x.data;return x}
+(async()=>{
+  if(!window.claude||!window.claude.use)return;
+  const db=await window.claude.use('db'), user=await window.claude.use('user');
+  if(!db||!user)return;
+  const id=await user.id(); if(!id)return;
+  const d=db.collection('data/users/'+id).doc('bible');
+  const v=snapVal(await d.get());
+  if(v&&v.s){const c=JSON.parse(v.s);if(c&&(c.ts||0)>(S.ts||0)){S=Object.assign(S,c);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(B){applyLook();render(false)}}}
+  cloud=d;
+})().catch(()=>{});
+
+/* ---------- helpers ---------- */
+const ref=(b,c,v)=>B[b][0]+' '+(c+1)+(v!=null?':'+(v+1):'');
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
+function openP(id){document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('open',p.id===id))}
+function closeP(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'))}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeP);
+function applyLook(){
+  document.body.style.setProperty('--fs',S.fs+'px');
+  const m=S.mode||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  document.documentElement.dataset.mode=m;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+}
+
+/* ---------- reading ---------- */
+function render(top=true){
+  const [b,c]=S.last, ch=B[b][1][c];
+  $('whereTxt').textContent=ref(b,c); $('bk').textContent=B[b][0]; $('ch').textContent=c+1;
+  $('text').innerHTML=ch.map((t,i)=>{const h=S.hl[b+'.'+c+'.'+i];
+    return `<span class="v${h?' '+h:''}${sel.has(i)?' sel':''}" data-v="${i}"><sup>${i+1}</sup>${esc(t)}</span> `}).join('');
+  const on=!!S.bm[b+'.'+c]; $('mark').classList.toggle('on',on); $('ribbon').classList.toggle('on',on);
+  $('mark').setAttribute('aria-label',on?'Remove saved page':'Save this page');
+  $('prev').disabled=b===0&&c===0; $('next').disabled=b===B.length-1&&c===B[b][1].length-1;
+  if(top)window.scrollTo(0,0);
+}
+function go(b,c,v){S.last=[b,c];sel.clear();sheet();save();render();closeP();
+  if(v!=null)requestAnimationFrame(()=>{const e=document.querySelector(`.v[data-v="${v}"]`);if(e){e.scrollIntoView({block:'center'});e.classList.add('sel');setTimeout(()=>e.classList.remove('sel'),1400)}})}
+function step(d){let [b,c]=S.last;c+=d;if(c<0){if(b===0)return;b--;c=B[b][1].length-1}else if(c>=B[b][1].length){if(b===B.length-1)return;b++;c=0}go(b,c)}
+$('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1);
+let tx=0,ty=0;
+$('text').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$('text').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>80&&Math.abs(dy)<50)step(dx<0?1:-1)},{passive:true});
+document.addEventListener('keydown',e=>{if(document.querySelector('.panel.open'))return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+
+/* ---------- save page ---------- */
+$('mark').onclick=()=>{const k=S.last.join('.');if(S.bm[k]){delete S.bm[k];toast('Page removed')}else{S.bm[k]=Date.now();toast('Page saved')}save();render(false)};
+
+/* ---------- highlight ---------- */
+$('text').onclick=e=>{const v=e.target.closest('.v');if(!v)return;const i=+v.dataset.v;sel.has(i)?sel.delete(i):sel.add(i);v.classList.toggle('sel');sheet()};
+function sheet(){const n=sel.size;$('sheet').classList.toggle('open',n>0);
+  if(n){const vs=[...sel].sort((a,b)=>a-b);$('selinfo').textContent=n===1?ref(S.last[0],S.last[1],vs[0]):n+' verses selected'}}
+function setHl(c){const [b,ch]=S.last;sel.forEach(i=>{const k=b+'.'+ch+'.'+i;c?S.hl[k]=c:delete S.hl[k]});sel.clear();save();render(false);sheet();toast(c?'Highlighted':'Highlight removed')}
+document.querySelectorAll('.dot').forEach(d=>d.onclick=()=>setHl(d.dataset.c));
+$('clearHl').onclick=()=>setHl(null);
+$('doneSel').onclick=()=>{sel.clear();render(false);sheet()};
+$('copySel').onclick=async()=>{const [b,c]=S.last,vs=[...sel].sort((x,y)=>x-y);
+  const t=vs.map(i=>B[b][1][c][i]).join(' ')+' ('+ref(b,c,vs[0])+(vs.length>1?'–'+(vs[vs.length-1]+1):'')+', YLT)';
+  try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy not available here')}};
+
+/* ---------- book picker ---------- */
+function pickBooks(){
+  $('pickT').textContent='Books';$('pickBack').style.visibility='hidden';
+  const btn=(i)=>`<button data-b="${i}" class="${i===S.last[0]?'cur':''}">${esc(B[i][0])}</button>`;
+  $('pickB').innerHTML=`<div class="lbl">OLD TESTAMENT</div><div class="books">${B.slice(0,39).map((_,i)=>btn(i)).join('')}</div>
+  <div class="lbl">NEW TESTAMENT</div><div class="books">${B.slice(39).map((_,i)=>btn(i+39)).join('')}</div>`;
+}
+function pickChs(b){
+  $('pickT').textContent=B[b][0];$('pickBack').style.visibility='visible';
+  $('pickB').innerHTML=`<div class="chs">${B[b][1].map((_,c)=>`<button data-c="${c}" class="${b===S.last[0]&&c===S.last[1]?'cur':''}">${c+1}</button>`).join('')}</div>`;
+  $('pickB').dataset.book=b;
+}
+$('where').onclick=()=>{if(!B)return;pickBooks();openP('pickP');$('pickB').scrollTop=0};
+$('pickBack').onclick=pickBooks;
+$('pickB').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.b!=null){const b=+t.dataset.b;B[b][1].length===1?go(b,0):pickChs(b)}
+  else if(t.dataset.c!=null)go(+$('pickB').dataset.book,+t.dataset.c)};
+
+/* ---------- library ---------- */
+let tab='S';
+function lib(){
+  $('tabS').setAttribute('aria-selected',tab==='S');$('tabH').setAttribute('aria-selected',tab==='H');
+  let h='';
+  if(tab==='S'){
+    const ks=Object.keys(S.bm).sort((a,b)=>S.bm[b]-S.bm[a]);
+    h=ks.length?ks.map(k=>{const [b,c]=k.split('.').map(Number);if(!B[b]||!B[b][1][c])return'';
+      return `<div class="item"><button class="go" data-go="${b}.${c}"><span class="ref">${esc(ref(b,c))}</span><span class="tx">${esc(B[b][1][c][0].slice(0,110))}…</span></button><button class="del" data-del="bm:${k}" aria-label="Remove">✕</button></div>`}).join('')
+      :'<div class="empty">No saved pages yet.<br>Tap the bookmark at the top of any chapter to save it here.</div>';
+  }else{
+    const ks=Object.keys(S.hl).map(k=>k.split('.').map(Number)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+    h=ks.length?ks.map(([b,c,v])=>{if(!B[b]||!B[b][1][c]||B[b][1][c][v]==null)return'';const k=b+'.'+c+'.'+v;
+      return `<div class="item"><span class="sw" style="background:var(--${S.hl[k]})"></span><button class="go" data-go="${b}.${c}.${v}"><span class="ref">${esc(ref(b,c,v))}</span><span class="tx">${esc(B[b][1][c][v])}</span></button><button class="del" data-del="hl:${k}" aria-label="Remove">✕</button></div>`}).join('')
+      :'<div class="empty">No highlights yet.<br>Tap a verse while reading, then pick a colour.</div>';
+  }
+  $('libB').innerHTML=h;
+}
+$('menuBtn').onclick=()=>{if(!B)return;lib();openP('libP')};
+$('tabS').onclick=()=>{tab='S';lib()};$('tabH').onclick=()=>{tab='H';lib()};
+$('libB').onclick=e=>{const g=e.target.closest('[data-go]'),d=e.target.closest('[data-del]');
+  if(d){const [t,k]=d.dataset.del.split(':');delete S[t][k];save();lib();render(false)}
+  else if(g){const p=g.dataset.go.split('.').map(Number);go(p[0],p[1],p[2])}};
+
+/* ---------- search ---------- */
+$('searchBtn').onclick=()=>{if(!B)return;openP('srchP');setTimeout(()=>$('sIn').focus(),50)};
+$('sForm').onsubmit=e=>{e.preventDefault();const q=$('sIn').value.trim().toLowerCase().replace(/'/g,'’');
+  if(q.length<2){$('sOut').innerHTML='<div class="empty">Type at least two letters.</div>';return}
+  const out=[];let n=0;
+  B.forEach((bk,b)=>bk[1].forEach((ch,c)=>ch.forEach((t,v)=>{if(t.toLowerCase().includes(q)){n++;if(out.length<300)out.push([b,c,v])}})));
+  const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+  $('sOut').innerHTML=`<div class="lbl">${n} VERSE${n===1?'':'S'}${n>300?' · SHOWING FIRST 300':''}</div>`+
+    (out.map(([b,c,v])=>`<div class="item"><button class="go" data-go="${b}.${c}.${v}"><span class="ref">${esc(ref(b,c,v))}</span><span class="tx">${esc(B[b][1][c][v]).replace(re,m=>'<mark>'+m+'</mark>')}</span></button></div>`).join('')||'<div class="empty">Nothing found.</div>')};
+$('sOut').onclick=e=>{const g=e.target.closest('[data-go]');if(g){const p=g.dataset.go.split('.').map(Number);go(p[0],p[1],p[2])}};
+
+/* ---------- settings ---------- */
+$('setBtn').onclick=()=>openP('setP');
+$('fsDown').onclick=()=>{S.fs=Math.max(14,S.fs-1);applyLook();save()};
+$('fsUp').onclick=()=>{S.fs=Math.min(30,S.fs+1);applyLook();save()};
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;applyLook();save()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyLook);
+
+/* ---------- offline (website version only) ---------- */
+try{if('serviceWorker' in navigator&&!window.Capacitor&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+/* ---------- start ---------- */
+applyLook();
+fetch('bible.json').then(r=>r.json()).then(d=>{B=d;$('loading').remove();
+  if(!B[S.last[0]]||!B[S.last[0]][1][S.last[1]])S.last=[0,0];render()})
+  .catch(()=>{$('loading').textContent='Could not open the Bible text. Please close and reopen the app.'});
+}
+</script>
+</body>
+</html>
