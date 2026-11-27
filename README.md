@@ -18,11 +18,29 @@ After the first time, it also works with no internet.
 
 > This works on Android too: open the link in Chrome, tap ⋮, then **Add to Home screen** or **Install app**.
 
-## 🤖 Android app file (.apk)
+## ⬇️ App files: iPhone (.ipa) and Android (.apk)
 
-Every change to the app automatically builds a new Android file.
-Go to the **Actions** tab, open the latest **Android app** run, and download **HolyBible-YLT-android** under *Artifacts*.
-Unzip it, send `app-debug.apk` to your phone, and tap it to install.
+Every change to the app automatically builds both files and posts them on the **[Releases](../../releases/latest)** page:
+
+- **iPhone:** [HolyBible-YLT.ipa](../../releases/latest/download/HolyBible-YLT.ipa)
+- **Android:** [HolyBible-YLT.apk](../../releases/latest/download/HolyBible-YLT.apk)
+
+### Install the .ipa on iPhone (free)
+
+Apple only runs apps signed with an Apple ID. **Sideloadly** (sideloadly.io, for Windows or Mac) signs the app with your own free Apple ID and installs it:
+
+1. Install **Sideloadly** and **iTunes** (Windows: the version from apple.com, not the Microsoft Store one).
+2. Plug your iPhone into the computer with a cable and tap **Trust** on the phone.
+3. Drag `HolyBible-YLT.ipa` into Sideloadly, enter your Apple ID, and click **Start**.
+4. On the iPhone, go to **Settings → General → VPN & Device Management**, tap your Apple ID, and tap **Trust**.
+5. On iOS 16 or newer, also turn on **Settings → Privacy & Security → Developer Mode** and restart when asked.
+
+With a free Apple ID, the app has to be re-signed every **7 days**. Run Sideloadly again (it can do this automatically over Wi-Fi). **AltStore** (altstore.io) works the same way.
+With a paid developer account ($99/year), use the TestFlight route below instead, which has no 7-day limit.
+
+### Install the .apk on Android
+
+Download it on the phone, tap it, allow "install unknown apps" if asked, then tap **Install**.
 
 ## 🍎 App Store / TestFlight version (no Mac needed)
 
