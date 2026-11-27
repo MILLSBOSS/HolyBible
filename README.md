@@ -68,6 +68,8 @@ Install Apple's **TestFlight** app on your iPhone to use it, or submit it for Ap
 
 `print/Holy_Bible_Youngs_Literal_Translation.pdf`: 637 letter-size pages, two columns. Print double-sided.
 
+`print/Holy_Bible_YLT_Compact_4-per-page.pdf`: the same book with 4 pages on each sheet. That makes 160 sheets, or 80 printed double-sided. The text is very small, about 4.7 pt.
+
 ## Project layout
 
 | Folder | What it is |
