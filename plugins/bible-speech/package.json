@@ -1,0 +1,13 @@
+{
+  "name": "bible-speech",
+  "version": "1.0.0",
+  "description": "Read-aloud engine for the Holy Bible app. Keeps reading in the background and during phone calls.",
+  "license": "MIT",
+  "main": "index.js",
+  "files": ["android/src/main/", "android/build.gradle", "ios/Sources", "Package.swift", "index.js"],
+  "capacitor": {
+    "ios": { "src": "ios" },
+    "android": { "src": "android" }
+  },
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" }
+}

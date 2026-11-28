@@ -319,24 +319,40 @@ $('sForm').onsubmit=e=>{e.preventDefault();const q=$('sIn').value.trim().toLower
 $('sOut').onclick=e=>{const g=e.target.closest('[data-go]');if(g){const p=g.dataset.go.split('.').map(Number);go(p[0],p[1],p[2])}};
 
 /* ---------- read aloud ---------- */
-const R={on:false,show:false,run:0,v:0};
+/* Phone apps use the BibleSpeech engine (keeps reading in the background and during calls).
+   The website uses the browser's own voice. */
+const R={on:false,show:false,run:0,v:0,tail:null};
 const ICON_PLAY='<path d="M8 5v14l11-7z"/>', ICON_PAUSE='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
-const TTS=(()=>{
+const NS=(()=>{try{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin?C.registerPlugin('BibleSpeech'):null}catch(e){return null}})();
+const WEB=(()=>{
   try{
-    const C=window.Capacitor, P=C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin&&C.registerPlugin('TextToSpeech');
-    if(P)return{ok:true,speak:(t,r)=>P.speak({text:t,lang:'en-US',rate:r,queueStrategy:0}),stop:()=>{P.stop().catch(()=>{})}};
     const ss=window.speechSynthesis;
-    if(!ss||!window.SpeechSynthesisUtterance)return{ok:false};
+    if(!ss||!window.SpeechSynthesisUtterance)return null;
     let voice=null;
     const pick=()=>{const vs=ss.getVoices().filter(v=>/^en/i.test(v.lang));
       voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/enhanced|premium|natural/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null};
     pick(); if(ss.addEventListener)ss.addEventListener('voiceschanged',pick);
-    return{ok:true,stop:()=>ss.cancel(),speak:(t,r)=>new Promise((res,rej)=>{
+    return{stop:()=>ss.cancel(),speak:(t,r)=>new Promise((res,rej)=>{
       const u=new SpeechSynthesisUtterance(t); if(voice)u.voice=voice; u.lang='en-US'; u.rate=r;
-      u.onend=()=>res(); u.onerror=e=>(e.error==='interrupted'||e.error==='canceled')?res():rej(e); ss.speak(u)})};
-  }catch(e){return{ok:false}}
+      u.onend=()=>res(); u.onerror=e=>rej(e); ss.speak(u)})};
+  }catch(e){return null}
 })();
-const forSpeech=t=>t.replace(/[\u2018\u2019`]/g,"'").replace(/\u2014/g,', ').replace(/[()]/g,', ');
+const forSpeech=t=>t.replace(/[‘’`]/g,"'").replace(/—/g,', ').replace(/[()]/g,', ');
+const intro=(b,c)=>B[b][0]+', chapter '+(c+1)+'.';
+const nextCh=(b,c)=>c+1<B[b][1].length?[b,c+1]:b+1<B.length?[b+1,0]:null;
+let CHI=null; const chIndex=(b,c)=>{if(!CHI){CHI=[];let n=0;B.forEach(x=>{CHI.push(n);n+=x[1].length})}return CHI[b]+c};
+/* Build reading items from (b,c,v) onward, whole chapters, until about max items. */
+function build(b,c,v,max){
+  const items=[]; let pos=[b,c];
+  if(v>=B[b][1][c].length){pos=nextCh(b,c);v=0}
+  while(pos&&items.length<max){
+    const [pb,pc]=pos;
+    if(v===0)items.push({id:pb+'.'+pc+'.-1',text:intro(pb,pc)});
+    B[pb][1][pc].forEach((t,i)=>{if(i>=v)items.push({id:pb+'.'+pc+'.'+i,text:forSpeech(t)})});
+    v=0; pos=nextCh(pb,pc);
+  }
+  return{items,tail:pos};
+}
 function plUI(){
   $('player').classList.toggle('open',R.show); $('readBtn').classList.toggle('on',R.show);
   $('plIcon').innerHTML=R.on?ICON_PAUSE:ICON_PLAY; $('plPlay').setAttribute('aria-label',R.on?'Pause':'Play');
@@ -346,33 +362,70 @@ function plUI(){
 }
 function markReading(){
   document.querySelectorAll('.v.reading').forEach(e=>e.classList.remove('reading'));
-  if(!R.show)return;
+  if(!R.show||document.hidden)return;
   const e=document.querySelector(`.v[data-v="${R.v}"]`); if(!e)return; e.classList.add('reading');
   const r=e.getBoundingClientRect(), h=innerHeight-($('player').offsetHeight||0);
   if(r.top<70||r.bottom>h-60)e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
+/* Show the verse the phone has started reading (also used to catch up after the app was in the background). */
+function showSpoken(id){
+  if(!R.on||!id)return;
+  const [b,c,v]=id.split('.').map(Number); if(!B[b]||!B[b][1][c])return;
+  if(b!==S.last[0]||c!==S.last[1]){S.last=[b,c];save();render(false)}
+  R.v=Math.max(v,0); plUI(); markReading();
+  // keep at least two chapters queued ahead
+  if(NS&&R.tail&&chIndex(R.tail[0],R.tail[1])-chIndex(b,c)<=2){
+    const more=build(R.tail[0],R.tail[1],0,120); R.tail=more.tail;
+    if(more.items.length)NS.append({items:more.items}).catch(()=>{});
+  }
+}
+if(NS){
+  NS.addListener('start',e=>showSpoken(e&&e.id));
+  NS.addListener('end',()=>{
+    if(!R.on)return;
+    if(!R.tail){stopRead();toast('End of the Bible');return}
+    S.last=[R.tail[0],R.tail[1]];save();render();readFrom(0);
+  });
+  const sync=()=>{if(R.on&&!document.hidden)NS.getState().then(st=>{if(st&&st.id)showSpoken(st.id)}).catch(()=>{})};
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('focus',sync);
+}
 async function readFrom(v,restart){
-  if(!TTS.ok){toast('Read aloud isn\u2019t available on this device');return}
-  const id=++R.run; R.on=true; R.show=true; R.v=v;
-  if(restart){TTS.stop();await new Promise(r=>setTimeout(r,150));if(id!==R.run)return}
-  let intro=v===0;
+  if(!NS&&!WEB){toast('Read aloud isn’t available on this device');return}
+  const id=++R.run; R.on=true; R.show=true;
+  let [b,c]=S.last;
+  if(v>=B[b][1][c].length){const n=nextCh(b,c);if(!n){stopRead();toast('End of the Bible');return}[b,c]=n;S.last=n;save();render();v=0}
+  R.v=v; plUI(); markReading();
+  if(NS){
+    const q=build(b,c,v,250); R.tail=q.tail;
+    NS.play({items:q.items,rate:S.rate||1}).catch(()=>{if(id===R.run){pauseRead();toast('Could not read aloud')}});
+    return;
+  }
+  // Website: browser voice, one verse at a time; keeps retrying if something (like a call) interrupts it.
+  if(restart){WEB.stop();await new Promise(r=>setTimeout(r,150));if(id!==R.run)return}
+  let sayIntro=v===0, fails=0;
   while(id===R.run){
     let [b,c]=S.last;
     if(R.v>=B[b][1][c].length){
-      c++; if(c>=B[b][1].length){b++;c=0}
-      if(b>=B.length){stopRead();toast('End of the Bible');return}
-      S.last=[b,c]; save(); R.v=0; render(); intro=true;
+      const n=nextCh(b,c); if(!n){stopRead();toast('End of the Bible');return}
+      S.last=n; save(); R.v=0; render(); sayIntro=true; [b,c]=n;
     }
     plUI(); markReading();
     try{
-      if(intro){intro=false;await TTS.speak(B[b][0]+', chapter '+(c+1)+'.',S.rate||1);if(id!==R.run)return}
-      await TTS.speak(forSpeech(B[b][1][c][R.v]),S.rate||1);
-    }catch(e){if(id===R.run){pauseRead();toast('Could not read aloud')}return}
+      if(sayIntro){await WEB.speak(intro(b,c),S.rate||1);sayIntro=false;if(id!==R.run)return}
+      await WEB.speak(forSpeech(B[b][1][c][R.v]),S.rate||1);
+      fails=0;
+    }catch(e){
+      if(id!==R.run)return;
+      if(++fails>40){pauseRead();toast('Read aloud was interrupted');return}
+      await new Promise(r=>setTimeout(r,1500));
+      continue;
+    }
     if(id!==R.run)return;
     R.v++;
   }
 }
-function pauseRead(){R.run++;R.on=false;TTS.stop&&TTS.stop();plUI()}
+function pauseRead(){R.run++;R.on=false;if(NS)NS.stop().catch(()=>{});else if(WEB)WEB.stop();plUI()}
 function stopRead(){pauseRead();R.show=false;plUI();markReading()}
 $('readBtn').onclick=()=>{if(!B)return;if(R.show)stopRead();else readFrom(0)};
 $('plPlay').onclick=()=>{R.on?pauseRead():readFrom(R.v)};
