@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 import AVFoundation
 
@@ -15,7 +16,10 @@ public class BibleSpeechPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizer
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "append", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getVoices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestPersonalVoice", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
 
     private let synth = AVSpeechSynthesizer()
@@ -42,7 +46,9 @@ public class BibleSpeechPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizer
     @objc func play(_ call: CAPPluginCall) {
         let items = BibleSpeechPlugin.parse(call.getArray("items") ?? [])
         rate = call.getFloat("rate") ?? 1.0
+        let voiceId = call.getString("voice") ?? ""
         DispatchQueue.main.async {
+            self.voice = (voiceId.isEmpty ? nil : AVSpeechSynthesisVoice(identifier: voiceId)) ?? BibleSpeechPlugin.bestVoice()
             self.queue = items
             self.restart()
             call.resolve()
@@ -77,6 +83,50 @@ public class BibleSpeechPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizer
             var ret: [String: Any] = ["speaking": !self.queue.isEmpty]
             if let id = self.currentId { ret["id"] = id }
             call.resolve(ret)
+        }
+    }
+
+    /// English voices installed on this iPhone (Siri's own voice is not available to apps).
+    @objc func getVoices(_ call: CAPPluginCall) {
+        var list: [[String: Any]] = []
+        for v in AVSpeechSynthesisVoice.speechVoices() where v.language.hasPrefix("en") {
+            var personal = false
+            if #available(iOS 17.0, *) {
+                if v.voiceTraits.contains(.isNoveltyVoice) { continue }
+                personal = v.voiceTraits.contains(.isPersonalVoice)
+            }
+            var q = "default"
+            if v.quality == .enhanced { q = "enhanced" }
+            if #available(iOS 16.0, *), v.quality == .premium { q = "premium" }
+            list.append(["id": v.identifier, "name": v.name, "lang": v.language, "quality": q, "personal": personal])
+        }
+        let best = BibleSpeechPlugin.bestVoice()?.identifier ?? ""
+        call.resolve(["voices": list, "platform": "ios", "best": best])
+    }
+
+    /// Ask to use the person's own Personal Voice (iOS 17+, set up in Settings > Accessibility > Personal Voice).
+    @objc func requestPersonalVoice(_ call: CAPPluginCall) {
+        if #available(iOS 17.0, *) {
+            AVSpeechSynthesizer.requestPersonalVoiceAuthorization { status in
+                let s: String
+                switch status {
+                case .authorized: s = "authorized"
+                case .denied: s = "denied"
+                case .unsupported: s = "unsupported"
+                default: s = "notDetermined"
+                }
+                call.resolve(["status": s])
+            }
+        } else {
+            call.resolve(["status": "unsupported"])
+        }
+    }
+
+    /// Opens this app's page in Settings (iOS does not allow opening the Voices screen directly).
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            call.resolve()
         }
     }
 
@@ -185,7 +235,10 @@ public class BibleSpeechPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizer
 
     /// Prefer a downloaded Premium or Enhanced US English voice, then any US English voice.
     private static func bestVoice() -> AVSpeechSynthesisVoice? {
-        let en = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "en-US" }
+        var en = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "en-US" }
+        if #available(iOS 17.0, *) {
+            en = en.filter { !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice) }
+        }
         if #available(iOS 16.0, *), let p = en.first(where: { $0.quality == .premium }) { return p }
         if let e = en.first(where: { $0.quality == .enhanced }) { return e }
         return AVSpeechSynthesisVoice(language: "en-US")

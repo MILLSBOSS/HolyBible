@@ -34,10 +34,17 @@ WHAT THE APP DOES
   - SEARCH (magnifying glass): find any word in the whole Bible.
   - Aa: text size, read-aloud speed, and White / Paper / Night pages.
 
-  Tip for a nicer reading voice:
-    iPhone: Settings > Accessibility > Spoken Content > Voices > English,
-            download an "Enhanced" or "Premium" voice.
-    Android: Settings > search "Text-to-speech" to choose the voice.
+  CHOOSE THE READING VOICE: Aa > Read-aloud voice. "Play sample" lets you hear it.
+    Android: the app uses Google's voices ("Speech Services by Google").
+             "Get more voices" opens Android's voice settings, where you can
+             install more Google English voices.
+    iPhone:  Apple does not let any app use Siri's own voice. The closest
+             thing is Apple's Premium voices: Settings > Accessibility >
+             Spoken Content > Voices > English, download a Premium voice
+             (for example Ava, Zoe or Evan), then pick it in the app.
+             If you set up a Personal Voice (Settings > Accessibility >
+             Personal Voice), tap "Use my Personal Voice" to read in your
+             own voice.
 
 
 -----------------------------------------

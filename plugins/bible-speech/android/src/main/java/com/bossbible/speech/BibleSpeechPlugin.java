@@ -1,5 +1,7 @@
 package com.bossbible.speech;
 
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
@@ -33,21 +35,32 @@ public class BibleSpeechPlugin extends Plugin {
     private int gen = 0;
     private String currentId = null;
     private float rate = 1.0f;
-    private Runnable whenReady = null;
+    private final List<Runnable> whenReady = new ArrayList<>();
+    private String voiceName = null;
+    private boolean usingGoogle = false;
+    private static final String GOOGLE_TTS = "com.google.android.tts";
 
     @Override
     public void load() {
-        tts = new TextToSpeech(getContext(), status -> {
+        // Use Google's voices ("Speech Services by Google") when they are on the phone.
+        try {
+            getContext().getPackageManager().getPackageInfo(GOOGLE_TTS, 0);
+            usingGoogle = true;
+        } catch (PackageManager.NameNotFoundException e) {
+            usingGoogle = false;
+        }
+        TextToSpeech.OnInitListener onInit = status -> {
             if (status != TextToSpeech.SUCCESS) return;
             configure();
-            Runnable r;
+            List<Runnable> rs;
             synchronized (lock) {
                 ready = true;
-                r = whenReady;
-                whenReady = null;
+                rs = new ArrayList<>(whenReady);
+                whenReady.clear();
             }
-            if (r != null) r.run();
-        });
+            for (Runnable r : rs) r.run();
+        };
+        tts = usingGoogle ? new TextToSpeech(getContext(), onInit, GOOGLE_TTS) : new TextToSpeech(getContext(), onInit);
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override
             public void onStart(String uid) {
@@ -126,6 +139,15 @@ public class BibleSpeechPlugin extends Plugin {
         return out;
     }
 
+    private void applyVoice() {
+        if (voiceName == null || voiceName.isEmpty()) return;
+        try {
+            for (Voice v : tts.getVoices()) {
+                if (v.getName().equals(voiceName)) { tts.setVoice(v); return; }
+            }
+        } catch (Exception ignored) {}
+    }
+
     private void speakAll(List<String[]> items, int g) {
         tts.setSpeechRate(rate);
         for (String[] it : items) {
@@ -138,7 +160,7 @@ public class BibleSpeechPlugin extends Plugin {
 
     private void runWhenReady(Runnable r) {
         synchronized (lock) {
-            if (!ready) { whenReady = r; return; }
+            if (!ready) { whenReady.add(r); return; }
         }
         r.run();
     }
@@ -148,7 +170,10 @@ public class BibleSpeechPlugin extends Plugin {
         List<String[]> items = parse(call.getArray("items"));
         Float r = call.getFloat("rate", 1.0f);
         rate = r == null ? 1.0f : r;
+        String vn = call.getString("voice", "");
         runWhenReady(() -> {
+            if (vn != null && !vn.isEmpty() && !vn.equals(voiceName)) { voiceName = vn; applyVoice(); }
+            else if ((vn == null || vn.isEmpty()) && voiceName != null) { voiceName = null; configure(); }
             int g;
             synchronized (lock) {
                 gen++;
@@ -183,7 +208,6 @@ public class BibleSpeechPlugin extends Plugin {
             gen++;
             queue.clear();
             currentId = null;
-            whenReady = null;
         }
         if (tts != null) tts.stop();
         call.resolve();
@@ -197,6 +221,64 @@ public class BibleSpeechPlugin extends Plugin {
             if (currentId != null) ret.put("id", currentId);
         }
         call.resolve(ret);
+    }
+
+    /** English voices from the speech engine (Google's when installed). */
+    @PluginMethod
+    public void getVoices(PluginCall call) {
+        runWhenReady(() -> {
+            JSArray list = new JSArray();
+            String best = null;
+            int bestQ = -1;
+            try {
+                for (Voice v : tts.getVoices()) {
+                    if (!"en".equals(v.getLocale().getLanguage())) continue;
+                    if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    JSObject o = new JSObject();
+                    o.put("id", v.getName());
+                    o.put("name", v.getName());
+                    o.put("lang", v.getLocale().toLanguageTag());
+                    o.put("quality", v.getQuality());
+                    o.put("network", v.isNetworkConnectionRequired());
+                    list.put(o);
+                    if ("US".equals(v.getLocale().getCountry()) && !v.isNetworkConnectionRequired() && v.getQuality() > bestQ) {
+                        bestQ = v.getQuality();
+                        best = v.getName();
+                    }
+                }
+            } catch (Exception ignored) {}
+            JSObject ret = new JSObject();
+            ret.put("voices", list);
+            ret.put("platform", "android");
+            ret.put("google", usingGoogle);
+            if (best != null) ret.put("best", best);
+            call.resolve(ret);
+        });
+    }
+
+    @PluginMethod
+    public void requestPersonalVoice(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("status", "unsupported");
+        call.resolve(ret);
+    }
+
+    /** Opens Android's text-to-speech settings (to install more Google voices). */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        Intent i = new Intent("com.android.settings.TTS_SETTINGS");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(i);
+        } catch (Exception e) {
+            try {
+                Intent j = new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA);
+                j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (usingGoogle) j.setPackage(GOOGLE_TTS);
+                getContext().startActivity(j);
+            } catch (Exception ignored) {}
+        }
+        call.resolve();
     }
 
     @Override

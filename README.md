@@ -3,7 +3,7 @@
 A free Bible reader app for iPhone and Android, plus a printable copy of the full Bible.
 The text is Robert Young's word-for-word translation of the Hebrew and Greek (1862, revised 1898), which is public domain.
 
-**Features:** all 66 books, works with no internet, **built-in read aloud** (uses the phone's own voice, follows along verse by verse, with speed control; in the iPhone and Android apps it keeps reading in the background and during phone calls), save pages with a ribbon bookmark, highlight verses in four colours, a "My Bible" list of saved pages and highlights, full-text search, text size, and White, Paper or Night pages.
+**Features:** all 66 books, works with no internet, **built-in read aloud** (uses the phone's own voice, follows along verse by verse, with speed control; in the iPhone and Android apps it keeps reading in the background and during phone calls; choose from Google's voices on Android or Apple's Premium voices on iPhone), save pages with a ribbon bookmark, highlight verses in four colours, a "My Bible" list of saved pages and highlights, full-text search, text size, and White, Paper or Night pages.
 
 ---
 

@@ -94,6 +94,9 @@ mark{background:var(--y);color:inherit;border-radius:2px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:var(--chip);border-radius:10px;padding:4px 12px;font-size:16px}
 .seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.vset{padding:14px 0;border-bottom:1px solid var(--line);font-size:17px}
+.vset select{display:block;width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink)}
+.vset .seg{margin-top:10px}.vhint{color:var(--mute);font-size:15px;line-height:1.5;margin:10px 0 0}
 .about{color:var(--mute);font-size:15px;line-height:1.55;margin-top:22px}
 #toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:20;
 background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:15px;transition:.2s;pointer-events:none}
@@ -181,6 +184,11 @@ transform:translateY(110%);transition:transform .25s ease}
   <div class="pb">
     <div class="set"><span>Text size</span><div class="seg"><button id="fsDown" aria-label="Smaller text">A−</button><button id="fsUp" aria-label="Larger text">A+</button></div></div>
     <div class="set"><span>Read-aloud speed</span><div class="seg" id="rateSeg"><button data-r="0.75">Slow</button><button data-r="1">Normal</button><button data-r="1.25">Fast</button></div></div>
+    <div class="vset"><label for="voiceSel">Read-aloud voice</label>
+      <select id="voiceSel"><option value="">Automatic (best voice)</option></select>
+      <div class="seg"><button id="voiceTry">Play sample</button><button id="voiceMore">Get more voices</button><button id="voicePV" hidden>Use my Personal Voice</button></div>
+      <p class="vhint" id="voiceHint"></p>
+    </div>
     <div class="set"><span>Page</span><div class="seg" id="modeSeg"><button data-m="light">White</button><button data-m="sepia">Paper</button><button data-m="dark">Night</button></div></div>
     <div class="home" id="homeBox"></div>
     <p class="about"><b>Young’s Literal Translation</b> (Robert Young, 1862; revised 1898). A word-for-word English translation of the Hebrew Old Testament and Greek New Testament. Public domain.<br><br>
@@ -333,7 +341,9 @@ const WEB=(()=>{
       voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/enhanced|premium|natural/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null};
     pick(); if(ss.addEventListener)ss.addEventListener('voiceschanged',pick);
     return{stop:()=>ss.cancel(),speak:(t,r)=>new Promise((res,rej)=>{
-      const u=new SpeechSynthesisUtterance(t); if(voice)u.voice=voice; u.lang='en-US'; u.rate=r;
+      const u=new SpeechSynthesisUtterance(t);
+      const chosen=S.voice&&ss.getVoices().find(x=>x.voiceURI===S.voice);
+      if(chosen||voice)u.voice=chosen||voice; u.lang=(chosen&&chosen.lang)||'en-US'; u.rate=r;
       u.onend=()=>res(); u.onerror=e=>rej(e); ss.speak(u)})};
   }catch(e){return null}
 })();
@@ -398,7 +408,7 @@ async function readFrom(v,restart){
   R.v=v; plUI(); markReading();
   if(NS){
     const q=build(b,c,v,250); R.tail=q.tail;
-    NS.play({items:q.items,rate:S.rate||1}).catch(()=>{if(id===R.run){pauseRead();toast('Could not read aloud')}});
+    NS.play({items:q.items,rate:S.rate||1,voice:S.voice||''}).catch(()=>{if(id===R.run){pauseRead();toast('Could not read aloud')}});
     return;
   }
   // Website: browser voice, one verse at a time; keeps retrying if something (like a call) interrupts it.
@@ -434,10 +444,49 @@ $('plNext').onclick=()=>readFrom(R.v+1,R.on);
 $('plPrev').onclick=()=>readFrom(Math.max(0,R.v-1),R.on);
 $('plRate').onclick=()=>{const rs=[0.75,1,1.25,1.5];S.rate=rs[(rs.indexOf(S.rate||1)+1)%rs.length];save();plUI();if(R.on)readFrom(R.v,true)};
 document.querySelectorAll('#rateSeg button').forEach(x=>x.onclick=()=>{S.rate=+x.dataset.r;save();plUI();if(R.on)readFrom(R.v,true)});
+/* ---------- voice picker ---------- */
+const LANGN={'en-US':'American','en-GB':'British','en-AU':'Australian','en-IN':'Indian','en-IE':'Irish','en-ZA':'South African','en-CA':'Canadian','en-NZ':'New Zealand','en-SG':'Singapore','en-NG':'Nigerian'};
+let VPLAT='web', VGOOGLE=false;
+async function loadVoices(){
+  let list=[];
+  if(NS){try{const r=await NS.getVoices();list=(r&&r.voices)||[];VPLAT=(r&&r.platform)||'native';VGOOGLE=!!(r&&r.google)}catch(e){}}
+  else if(window.speechSynthesis){VPLAT='web';list=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)).map(v=>({id:v.voiceURI,name:v.name,lang:v.lang.replace('_','-'),quality:/premium/i.test(v.name)?'premium':/enhanced|natural|neural/i.test(v.name)?'enhanced':'default'}))}
+  const qn=v=>typeof v.quality==='number'?v.quality:({premium:500,enhanced:400}[v.quality]||300);
+  list.sort((a,b)=>(b.personal?1:0)-(a.personal?1:0)||(b.lang==='en-US')-(a.lang==='en-US')||qn(b)-qn(a)||String(a.name).localeCompare(String(b.name)));
+  const count={}, sel=$('voiceSel');
+  while(sel.options.length>1)sel.remove(1);
+  list.forEach(v=>{
+    const L=LANGN[v.lang]||v.lang; let label;
+    if(VPLAT==='android'){count[L]=(count[L]||0)+1;label=`Google ${L} voice ${count[L]}`+(qn(v)>=400?' (high quality)':'')+(v.network?' (needs internet)':'')}
+    else label=`${v.name} – ${L}`+(v.personal?' (Personal Voice)':v.quality==='premium'?' (Premium)':v.quality==='enhanced'?' (Enhanced)':'');
+    const o=document.createElement('option');o.value=v.id;o.textContent=label;sel.appendChild(o);
+  });
+  sel.value=list.some(v=>v.id===S.voice)?S.voice:'';
+  $('voicePV').hidden=VPLAT!=='ios';
+  $('voiceMore').hidden=VPLAT==='web';
+  $('voiceHint').textContent=
+    VPLAT==='ios'?'Apple does not let apps use Siri’s own voice. For the most natural sound: open Settings → Accessibility → Spoken Content → Voices → English, download a Premium voice such as Ava, Zoe or Evan, then pick it here.'
+   :VPLAT==='android'?(VGOOGLE?'Using Google’s voices. For more: tap Get more voices → Speech Services by Google → Install voice data → English.':'Install “Speech Services by Google” from the Play Store to use Google’s voices, then reopen the app.')
+   :'The website uses your browser’s voices. The iPhone and Android apps can use Google’s voices and Apple’s Premium voices.';
+}
+if(window.speechSynthesis&&speechSynthesis.addEventListener)speechSynthesis.addEventListener('voiceschanged',()=>{if($('setP').classList.contains('open'))loadVoices()});
+$('voiceSel').onchange=e=>{S.voice=e.target.value;save();if(R.on)readFrom(R.v,true)};
+const SAMPLE='A Psalm of David. Jehovah is my shepherd, I do not lack, in pastures of tender grass He causeth me to lie down.';
+$('voiceTry').onclick=()=>{
+  if(R.on)pauseRead();
+  if(NS)NS.play({items:[{id:'sample',text:SAMPLE}],rate:S.rate||1,voice:S.voice||''}).catch(()=>toast('Could not play the sample'));
+  else if(WEB){WEB.stop();WEB.speak(SAMPLE,S.rate||1).catch(()=>{})}
+  else toast('Read aloud isn’t available here');
+};
+$('voiceMore').onclick=()=>{if(VPLAT==='ios'){toast('Settings → Accessibility → Spoken Content → Voices');}else if(NS)NS.openSettings().catch(()=>{})};
+$('voicePV').onclick=async()=>{try{const r=await NS.requestPersonalVoice();
+  if(r.status==='authorized'){toast('Personal Voice allowed');loadVoices()}
+  else if(r.status==='unsupported')toast('Personal Voice needs iOS 17 or newer');
+  else toast('Set up Personal Voice in Settings → Accessibility first')}catch(e){}};
 $('readHere').onclick=()=>{const v=Math.min(...sel);sel.clear();sheet();render(false);readFrom(v,R.on)};
 
 /* ---------- settings ---------- */
-$('setBtn').onclick=()=>{plUI();homeBox();openP('setP')};
+$('setBtn').onclick=()=>{plUI();homeBox();loadVoices();openP('setP')};
 $('fsDown').onclick=()=>{S.fs=Math.max(14,S.fs-1);applyLook();save()};
 $('fsUp').onclick=()=>{S.fs=Math.min(30,S.fs+1);applyLook();save()};
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;applyLook();save()});
