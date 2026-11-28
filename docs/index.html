@@ -37,6 +37,8 @@ padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,e
 display:flex;align-items:center;gap:4px}
 #where{flex:1;font-weight:600;font-size:19px;display:flex;align-items:center;justify-content:center;gap:4px}
 #where svg{width:16px;height:16px}
+#whereTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#readBtn.on{color:var(--red)}
 #mark.on{color:var(--red)}#mark.on svg{fill:currentColor}
 main{max-width:680px;margin:0 auto;padding:18px max(22px,env(safe-area-inset-left)) calc(120px + env(safe-area-inset-bottom))}
 .ribbon{position:fixed;top:0;right:max(26px,10vw);width:18px;height:0;background:var(--red);z-index:4;transition:height .35s ease;
@@ -97,7 +99,17 @@ mark{background:var(--y);color:inherit;border-radius:2px}
 background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-size:15px;transition:.2s;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #loading{text-align:center;color:var(--mute);padding:80px 0}
-@media (prefers-reduced-motion:reduce){.ribbon,.sheet,#toast{transition:none}}
+.v.reading{background:var(--sel);box-shadow:0 2px 0 var(--red)}
+#player{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--sheet);border-top:1px solid var(--line);
+box-shadow:0 -8px 24px rgba(0,0,0,.10);padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+transform:translateY(110%);transition:transform .25s ease}
+#player.open{transform:none}
+#plLbl{text-align:center;color:var(--mute);font-size:14px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl{display:flex;align-items:center;justify-content:center;gap:10px}
+.pl .big{width:58px;height:58px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center}
+.pl .big svg{width:28px;height:28px;fill:currentColor;stroke:none}
+#plRate{font-size:16px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:0 12px;min-width:58px}
+@media (prefers-reduced-motion:reduce){.ribbon,.sheet,#toast,#player{transition:none}}
 </style>
 </head>
 <body>
@@ -106,6 +118,7 @@ background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-
   <button id="menuBtn" aria-label="Saved pages and highlights"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></button>
   <button id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
   <button id="where" aria-label="Choose book and chapter"><span id="whereTxt">Loading</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button id="readBtn" aria-label="Read aloud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   <button id="setBtn" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 19 9 5l5 14M6 14h6M15 19l3-8 3 8M16 17h4"/></svg></button>
   <button id="mark" aria-label="Save this page"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-5-4-5 4z"/></svg></button>
 </header>
@@ -124,7 +137,18 @@ background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-
     <button class="dot" data-c="b" aria-label="Blue"></button><button class="dot" data-c="p" aria-label="Pink"></button>
   </div>
   <div class="row" style="margin-top:10px">
-    <button class="pill" id="clearHl">Remove</button><button class="pill" id="copySel">Copy</button><button class="pill red" id="doneSel">Done</button>
+    <button class="pill" id="readHere">Read from here</button><button class="pill" id="clearHl">Remove</button><button class="pill" id="copySel">Copy</button><button class="pill red" id="doneSel">Done</button>
+  </div>
+</div>
+
+<div id="player" role="region" aria-label="Read aloud">
+  <div id="plLbl" aria-live="polite"></div>
+  <div class="pl">
+    <button id="plClose" aria-label="Stop reading"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button id="plPrev" aria-label="Previous verse"><svg viewBox="0 0 24 24"><path d="M18 6 9 12l9 6zM6 6v12"/></svg></button>
+    <button id="plPlay" class="big" aria-label="Pause"><svg viewBox="0 0 24 24" id="plIcon"></svg></button>
+    <button id="plNext" aria-label="Next verse"><svg viewBox="0 0 24 24"><path d="m6 6 9 6-9 6zM18 6v12"/></svg></button>
+    <button id="plRate" aria-label="Reading speed">1×</button>
   </div>
 </div>
 
@@ -151,19 +175,21 @@ background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:999px;font-
   <div class="ph"><button data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Reading</b><span style="width:44px"></span></div>
   <div class="pb">
     <div class="set"><span>Text size</span><div class="seg"><button id="fsDown" aria-label="Smaller text">A−</button><button id="fsUp" aria-label="Larger text">A+</button></div></div>
+    <div class="set"><span>Read-aloud speed</span><div class="seg" id="rateSeg"><button data-r="0.75">Slow</button><button data-r="1">Normal</button><button data-r="1.25">Fast</button></div></div>
     <div class="set"><span>Page</span><div class="seg" id="modeSeg"><button data-m="light">White</button><button data-m="sepia">Paper</button><button data-m="dark">Night</button></div></div>
     <p class="about"><b>Young’s Literal Translation</b> (Robert Young, 1862; revised 1898). A word-for-word English translation of the Hebrew Old Testament and Greek New Testament. Public domain.<br><br>
-    Tap any verse to highlight it. Tap the bookmark at the top to save the page. Swipe left or right to turn chapters. Your highlights and saved pages are kept on this device.</p>
+    Tap the speaker at the top to hear the chapter read aloud. Tap any verse to highlight it, or to have it read from that verse. Tap the bookmark at the top to save the page. Swipe left or right to turn chapters. Your highlights and saved pages are kept on this device.</p>
   </div>
 </section>
 <div id="toast"></div>
 
+<script src="capacitor.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='ylt-bible-v1';
-let B=null, S={bm:{},hl:{},last:[0,0],fs:19,mode:'',ts:0}, sel=new Set(), cloud=null, cloudT=0;
+let B=null, S={bm:{},hl:{},last:[0,0],fs:19,mode:'',rate:1,ts:0}, sel=new Set(), cloud=null, cloudT=0;
 
 /* ---------- storage: device first, account copy when available ---------- */
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)S=Object.assign(S,v)}catch(e){}
@@ -202,13 +228,13 @@ function render(top=true){
   const [b,c]=S.last, ch=B[b][1][c];
   $('whereTxt').textContent=ref(b,c); $('bk').textContent=B[b][0]; $('ch').textContent=c+1;
   $('text').innerHTML=ch.map((t,i)=>{const h=S.hl[b+'.'+c+'.'+i];
-    return `<span class="v${h?' '+h:''}${sel.has(i)?' sel':''}" data-v="${i}"><sup>${i+1}</sup>${esc(t)}</span> `}).join('');
+    return `<span class="v${h?' '+h:''}${sel.has(i)?' sel':''}${R.show&&i===R.v?' reading':''}" data-v="${i}"><sup>${i+1}</sup>${esc(t)}</span> `}).join('');
   const on=!!S.bm[b+'.'+c]; $('mark').classList.toggle('on',on); $('ribbon').classList.toggle('on',on);
   $('mark').setAttribute('aria-label',on?'Remove saved page':'Save this page');
   $('prev').disabled=b===0&&c===0; $('next').disabled=b===B.length-1&&c===B[b][1].length-1;
   if(top)window.scrollTo(0,0);
 }
-function go(b,c,v){S.last=[b,c];sel.clear();sheet();save();render();closeP();
+function go(b,c,v){if(R.show){pauseRead();R.v=v!=null?v:0}S.last=[b,c];sel.clear();sheet();save();render();closeP();
   if(v!=null)requestAnimationFrame(()=>{const e=document.querySelector(`.v[data-v="${v}"]`);if(e){e.scrollIntoView({block:'center'});e.classList.add('sel');setTimeout(()=>e.classList.remove('sel'),1400)}})}
 function step(d){let [b,c]=S.last;c+=d;if(c<0){if(b===0)return;b--;c=B[b][1].length-1}else if(c>=B[b][1].length){if(b===B.length-1)return;b++;c=0}go(b,c)}
 $('prev').onclick=()=>step(-1); $('next').onclick=()=>step(1);
@@ -286,15 +312,80 @@ $('sForm').onsubmit=e=>{e.preventDefault();const q=$('sIn').value.trim().toLower
     (out.map(([b,c,v])=>`<div class="item"><button class="go" data-go="${b}.${c}.${v}"><span class="ref">${esc(ref(b,c,v))}</span><span class="tx">${esc(B[b][1][c][v]).replace(re,m=>'<mark>'+m+'</mark>')}</span></button></div>`).join('')||'<div class="empty">Nothing found.</div>')};
 $('sOut').onclick=e=>{const g=e.target.closest('[data-go]');if(g){const p=g.dataset.go.split('.').map(Number);go(p[0],p[1],p[2])}};
 
+/* ---------- read aloud ---------- */
+const R={on:false,show:false,run:0,v:0};
+const ICON_PLAY='<path d="M8 5v14l11-7z"/>', ICON_PAUSE='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+const TTS=(()=>{
+  try{
+    const C=window.Capacitor, P=C&&C.isNativePlatform&&C.isNativePlatform()&&C.registerPlugin&&C.registerPlugin('TextToSpeech');
+    if(P)return{ok:true,speak:(t,r)=>P.speak({text:t,lang:'en-US',rate:r,queueStrategy:0}),stop:()=>{P.stop().catch(()=>{})}};
+    const ss=window.speechSynthesis;
+    if(!ss||!window.SpeechSynthesisUtterance)return{ok:false};
+    let voice=null;
+    const pick=()=>{const vs=ss.getVoices().filter(v=>/^en/i.test(v.lang));
+      voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/enhanced|premium|natural/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null};
+    pick(); if(ss.addEventListener)ss.addEventListener('voiceschanged',pick);
+    return{ok:true,stop:()=>ss.cancel(),speak:(t,r)=>new Promise((res,rej)=>{
+      const u=new SpeechSynthesisUtterance(t); if(voice)u.voice=voice; u.lang='en-US'; u.rate=r;
+      u.onend=()=>res(); u.onerror=e=>(e.error==='interrupted'||e.error==='canceled')?res():rej(e); ss.speak(u)})};
+  }catch(e){return{ok:false}}
+})();
+const forSpeech=t=>t.replace(/[\u2018\u2019`]/g,"'").replace(/\u2014/g,', ').replace(/[()]/g,', ');
+function plUI(){
+  $('player').classList.toggle('open',R.show); $('readBtn').classList.toggle('on',R.show);
+  $('plIcon').innerHTML=R.on?ICON_PAUSE:ICON_PLAY; $('plPlay').setAttribute('aria-label',R.on?'Pause':'Play');
+  $('plRate').textContent=(S.rate||1)+'×';
+  const [b,c]=S.last; if(B)$('plLbl').textContent=(R.on?'Reading ':'Paused at ')+ref(b,c,Math.min(R.v,B[b][1][c].length-1));
+  document.querySelectorAll('#rateSeg button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.r===(S.rate||1)));
+}
+function markReading(){
+  document.querySelectorAll('.v.reading').forEach(e=>e.classList.remove('reading'));
+  if(!R.show)return;
+  const e=document.querySelector(`.v[data-v="${R.v}"]`); if(!e)return; e.classList.add('reading');
+  const r=e.getBoundingClientRect(), h=innerHeight-($('player').offsetHeight||0);
+  if(r.top<70||r.bottom>h-60)e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+async function readFrom(v,restart){
+  if(!TTS.ok){toast('Read aloud isn\u2019t available on this device');return}
+  const id=++R.run; R.on=true; R.show=true; R.v=v;
+  if(restart){TTS.stop();await new Promise(r=>setTimeout(r,150));if(id!==R.run)return}
+  let intro=v===0;
+  while(id===R.run){
+    let [b,c]=S.last;
+    if(R.v>=B[b][1][c].length){
+      c++; if(c>=B[b][1].length){b++;c=0}
+      if(b>=B.length){stopRead();toast('End of the Bible');return}
+      S.last=[b,c]; save(); R.v=0; render(); intro=true;
+    }
+    plUI(); markReading();
+    try{
+      if(intro){intro=false;await TTS.speak(B[b][0]+', chapter '+(c+1)+'.',S.rate||1);if(id!==R.run)return}
+      await TTS.speak(forSpeech(B[b][1][c][R.v]),S.rate||1);
+    }catch(e){if(id===R.run){pauseRead();toast('Could not read aloud')}return}
+    if(id!==R.run)return;
+    R.v++;
+  }
+}
+function pauseRead(){R.run++;R.on=false;TTS.stop&&TTS.stop();plUI()}
+function stopRead(){pauseRead();R.show=false;plUI();markReading()}
+$('readBtn').onclick=()=>{if(!B)return;if(R.show)stopRead();else readFrom(0)};
+$('plPlay').onclick=()=>{R.on?pauseRead():readFrom(R.v)};
+$('plClose').onclick=stopRead;
+$('plNext').onclick=()=>readFrom(R.v+1,R.on);
+$('plPrev').onclick=()=>readFrom(Math.max(0,R.v-1),R.on);
+$('plRate').onclick=()=>{const rs=[0.75,1,1.25,1.5];S.rate=rs[(rs.indexOf(S.rate||1)+1)%rs.length];save();plUI();if(R.on)readFrom(R.v,true)};
+document.querySelectorAll('#rateSeg button').forEach(x=>x.onclick=()=>{S.rate=+x.dataset.r;save();plUI();if(R.on)readFrom(R.v,true)});
+$('readHere').onclick=()=>{const v=Math.min(...sel);sel.clear();sheet();render(false);readFrom(v,R.on)};
+
 /* ---------- settings ---------- */
-$('setBtn').onclick=()=>openP('setP');
+$('setBtn').onclick=()=>{plUI();openP('setP')};
 $('fsDown').onclick=()=>{S.fs=Math.max(14,S.fs-1);applyLook();save()};
 $('fsUp').onclick=()=>{S.fs=Math.min(30,S.fs+1);applyLook();save()};
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;applyLook();save()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyLook);
 
 /* ---------- offline (website version only) ---------- */
-try{if('serviceWorker' in navigator&&!window.Capacitor&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
 /* ---------- start ---------- */
 applyLook();
