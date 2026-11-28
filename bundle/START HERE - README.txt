@@ -69,6 +69,9 @@ ANDROID - 2 WAYS
      2. Tap the "Install" button that appears at the top of the app.
         Or: tap the 3-dot menu at the top right, then "Add to Home screen"
         or "Install app".
+     FIREFOX: open the same link, tap the 3-dot menu (top or bottom right),
+        tap "Install" (some versions say "Add to Home screen"), then tap
+        "Add automatically".
      It gets its own icon, opens full screen, and works offline.
 
   B) The .apk app file

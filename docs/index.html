@@ -396,7 +396,7 @@ try{if('serviceWorker' in navigator&&!(window.Capacitor&&window.Capacitor.isNati
 /* ---------- add to home screen ---------- */
 const isNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-const ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), isAndroid=/Android/.test(ua);
+const ua=navigator.userAgent, isIOS=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), isAndroid=/Android/.test(ua), isFirefox=/Firefox|FxiOS/.test(ua);
 let deferred=null;
 const dismissed=()=>{try{return localStorage.getItem('ylt-inst-x')==='1'}catch(e){return false}};
 function homeBox(){
@@ -404,6 +404,7 @@ function homeBox(){
   if(isNative||standalone()){h.style.display='none';return}
   if(deferred)h.innerHTML='<b>Add to Home Screen</b>Install Holy Bible as an app on this phone. <div style="margin-top:8px"><button class="pill red" id="instGo2">Install app</button></div>';
   else if(isIOS)h.innerHTML='<b>Add to Home Screen (iPhone)</b><ol><li>Open this page in <b style="display:inline">Safari</b></li><li>Tap the Share button (square with an arrow)</li><li>Tap <b style="display:inline">Add to Home Screen</b>, then Add</li></ol>';
+  else if(isAndroid&&isFirefox)h.innerHTML='<b>Add to Home Screen (Firefox)</b><ol><li>Tap the ⋮ menu (top or bottom right)</li><li>Tap <b style="display:inline">Install</b> (or <b style="display:inline">Add to Home screen</b>)</li><li>Tap <b style="display:inline">Add automatically</b>, or drag the icon onto your home screen</li></ol>';
   else h.innerHTML='<b>Add to Home Screen (Android)</b><ol><li>Open this page in <b style="display:inline">Chrome</b></li><li>Tap the ⋮ menu at the top right</li><li>Tap <b style="display:inline">Add to Home screen</b> or <b style="display:inline">Install app</b></li></ol>';
   const g=$('instGo2'); if(g)g.onclick=install;
 }
@@ -417,6 +418,7 @@ function banner(){
   if(isNative||standalone()||dismissed())return;
   if(deferred){$('instTxt').textContent='Put Holy Bible on your home screen';$('instGo').style.display='';$('inst').classList.add('on')}
   else if(isIOS){$('instTxt').textContent='Add to Home Screen: tap Share, then “Add to Home Screen”';$('instGo').style.display='none';$('inst').classList.add('on')}
+  else if(isAndroid&&isFirefox){$('instTxt').textContent='Add to Home Screen: tap ⋮, then “Install”';$('instGo').style.display='none';$('inst').classList.add('on')}
 }
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;banner();homeBox()});
 window.addEventListener('appinstalled',()=>{deferred=null;$('inst').classList.remove('on');toast('Installed on your home screen')});

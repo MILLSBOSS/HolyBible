@@ -26,6 +26,8 @@ After the first time, it also works with no internet.
 2. Tap the **Install** button at the top of the app,
    or tap **⋮** (top right) → **Add to Home screen** / **Install app**.
 
+**Using Firefox?** Open the same link, tap **⋮** (top or bottom right) → **Install** (some versions say **Add to Home screen**), then tap **Add automatically**.
+
 It gets its own icon, opens full screen, and works offline. The app's **Aa** settings also show these steps.
 
 ## ⬇️ App files: iPhone (.ipa) and Android (.apk)
