@@ -23,6 +23,11 @@ WHAT THE APP DOES
     marks the verse being read, and keeps going into the next chapter.
     The bar at the bottom has pause, previous/next verse, and speed (0.75x-1.5x).
     Tap any verse and choose "Read from here" to start there.
+    In the iPhone and Android APPS (.ipa / .apk), reading keeps going when you
+    leave the app, lock the screen, or are on a phone call. On a call you
+    hear it along with the caller, and the caller does not hear it.
+    The website version may pause during calls or when the screen locks.
+    It picks up again by itself when it can.
   - SAVE A PAGE: tap the bookmark icon (top right). A red ribbon shows it's saved.
   - HIGHLIGHT: tap verses, then pick yellow, green, blue or pink.
   - MY BIBLE (book icon, top left): all your saved pages and highlights.
