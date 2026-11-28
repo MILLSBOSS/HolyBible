@@ -13,7 +13,7 @@ WHAT'S IN THIS FOLDER
   App Source Code/                               The full app project (same as GitHub)
 
   Online: https://github.com/MILLSBOSS/HolyBible
-  iPhone website version: https://millsboss.github.io/HolyBible/
+  Website version (iPhone and Android): https://millsboss.github.io/HolyBible/
 
 
 WHAT THE APP DOES
@@ -61,9 +61,17 @@ iPHONE - 3 WAYS
 
 
 -----------------------------------------
-ANDROID
+ANDROID - 2 WAYS
 -----------------------------------------
 
+  A) EASIEST - website version (free, nothing to download)
+     1. Open https://millsboss.github.io/HolyBible/ in Chrome.
+     2. Tap the "Install" button that appears at the top of the app.
+        Or: tap the 3-dot menu at the top right, then "Add to Home screen"
+        or "Install app".
+     It gets its own icon, opens full screen, and works offline.
+
+  B) The .apk app file
   1. Send HolyBible-YLT.apk to the phone (email, Google Drive or USB).
   2. Tap it. If asked, allow "Install unknown apps" for that app, then go back.
   3. Tap Install.

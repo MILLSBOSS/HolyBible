@@ -20,7 +20,13 @@ The text is Robert Young's word-for-word translation of the Hebrew and Greek (18
 "Holy Bible" now has its own icon and opens full screen like a normal app.
 After the first time, it also works with no internet.
 
-> This works on Android too: open the link in Chrome, tap ⋮, then **Add to Home screen** or **Install app**.
+## 📱 Use it on Android (free, nothing to download)
+
+1. Open **https://millsboss.github.io/HolyBible/** in **Chrome**.
+2. Tap the **Install** button at the top of the app,
+   or tap **⋮** (top right) → **Add to Home screen** / **Install app**.
+
+It gets its own icon, opens full screen, and works offline. The app's **Aa** settings also show these steps.
 
 ## ⬇️ App files: iPhone (.ipa) and Android (.apk)
 

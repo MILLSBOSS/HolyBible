@@ -1,5 +1,5 @@
 // Keeps the whole Bible on the phone so the app works with no internet.
-const CACHE = 'holy-bible-v2';
+const CACHE = 'holy-bible-v3';
 const FILES = ['./', 'index.html', 'bible.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'apple-touch-icon.png', 'capacitor.js', 'fonts/CrimsonText-Regular.ttf', 'fonts/CrimsonText-Italic.ttf', 'fonts/CrimsonText-SemiBold.ttf'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
