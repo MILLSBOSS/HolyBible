@@ -7,6 +7,10 @@ The text is Robert Young's word-for-word translation of the Hebrew and Greek (18
 
 ---
 
+## 📦 Everything in one download
+
+**[HolyBible-All-In-One.zip](../../releases/latest/download/HolyBible-All-In-One.zip)** contains both printable PDFs, the iPhone and Android app files, the source code, and a "START HERE" guide.
+
 ## 📱 Use it on iPhone (free, no App Store)
 
 1. Open **https://millsboss.github.io/HolyBible/** in **Safari**.

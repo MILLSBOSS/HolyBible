@@ -1,4 +1,4 @@
-# Builds both phone apps and posts them as downloads on the Releases page:
+# Builds both phone apps and an all-in-one zip, and posts them on the Releases page:
 #   HolyBible-YLT.ipa  (iPhone, unsigned - install with Sideloadly or AltStore)
 #   HolyBible-YLT.apk  (Android)
 # Runs automatically when the app changes, or from Actions > "Build app files" > Run workflow.
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['docs/**', 'ios/**', 'android/**', 'capacitor.config.json', 'package.json', '.github/workflows/release.yml']
+    paths: ['docs/**', 'ios/**', 'android/**', 'print/**', 'bundle/**', 'capacitor.config.json', 'package.json', '.github/workflows/release.yml']
 permissions:
   contents: write
 jobs:
@@ -61,16 +61,30 @@ jobs:
     needs: [ios, android]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
+      - name: Make all-in-one folder
+        run: |
+          B="HolyBible"
+          mkdir -p "$B/Print" "$B/iPhone App" "$B/Android App" "$B/App Source Code"
+          cp "src/bundle/START HERE - README.txt" "$B/"
+          cp src/print/*.pdf "$B/Print/"
+          cp HolyBible-YLT.ipa "$B/iPhone App/"
+          cp HolyBible-YLT.apk "$B/Android App/"
+          (cd src && git archive --format=tar HEAD -- . ':!print' ':!bundle') | tar -x -C "$B/App Source Code"
+          zip -qr HolyBible-All-In-One.zip "$B"
+          ls -la HolyBible-All-In-One.zip
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" HolyBible-YLT.ipa HolyBible-YLT.apk \
+          gh release create "$TAG" HolyBible-All-In-One.zip HolyBible-YLT.ipa HolyBible-YLT.apk \
             --repo "$REPO" --latest \
             --title "Holy Bible YLT $TAG" \
-            --notes "iPhone: HolyBible-YLT.ipa (install with Sideloadly or AltStore, see README). Android: HolyBible-YLT.apk (tap to install)."
+            --notes "HolyBible-All-In-One.zip has everything (both PDFs, iPhone and Android apps, source code, instructions). iPhone: HolyBible-YLT.ipa (install with Sideloadly or AltStore, see README). Android: HolyBible-YLT.apk (tap to install)."
