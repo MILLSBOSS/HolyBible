@@ -75,7 +75,7 @@ jobs:
           cp src/print/*.pdf "$B/Print/"
           cp HolyBible-YLT.ipa "$B/iPhone App/"
           cp HolyBible-YLT.apk "$B/Android App/"
-          (cd src && git archive --format=tar HEAD -- . ':!print' ':!bundle') | tar -x -C "$B/App Source Code"
+          (cd src && git archive --format=tar HEAD -- . ':!print' ':!bundle' ':!tools') | tar -x -C "$B/App Source Code"
           zip -qr HolyBible-All-In-One.zip "$B"
           ls -la HolyBible-All-In-One.zip
       - name: Publish release

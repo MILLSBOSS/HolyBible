@@ -82,6 +82,8 @@ Install Apple's **TestFlight** app on your iPhone to use it, or submit it for Ap
 
 `print/Holy_Bible_YLT_Compact_4-per-page.pdf`: the same book with 4 pages on each sheet. That makes 160 sheets, or 80 printed double-sided. The text is very small, about 4.7 pt.
 
+`print/My_Bible_Storybook_Coloring_Book.pdf`: **kids' storybook**, 30 Bible stories from Creation to Easter retold in simple words, each followed by a full-page picture to color (64 pages). Made with `tools/kids-book/`.
+
 ## Project layout
 
 | Folder | What it is |

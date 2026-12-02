@@ -7,6 +7,7 @@ WHAT'S IN THIS FOLDER
   Print/
      Holy_Bible_Youngs_Literal_Translation.pdf   Full Bible, 637 letter-size pages
      Holy_Bible_YLT_Compact_4-per-page.pdf       Same book, 4 pages on each sheet (160 sheets)
+     My_Bible_Storybook_Coloring_Book.pdf        Kids' storybook: 30 stories to read + pictures to color
 
   iPhone App/HolyBible-YLT.ipa                   iPhone app file
   Android App/HolyBible-YLT.apk                  Android app file
@@ -97,6 +98,8 @@ PRINTING
 -----------------------------------------
 
   Full-size book: print double-sided, about 320 sheets of paper.
+  Kids' coloring storybook: 64 pages. If kids use markers, print on one side
+  of the paper only so the color doesn't soak through to the next story.
   Compact book: choose "Actual size" (100%) in the print settings, not
   "Fit to page". The text is very small, about 4.7 pt.
 

@@ -336,15 +336,35 @@ const WEB=(()=>{
   try{
     const ss=window.speechSynthesis;
     if(!ss||!window.SpeechSynthesisUtterance)return null;
-    let voice=null;
+    let voice=null, useVoices=true;
     const pick=()=>{const vs=ss.getVoices().filter(v=>/^en/i.test(v.lang));
-      voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&/enhanced|premium|natural/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||vs.find(v=>/en[-_]US/i.test(v.lang))||vs[0]||null};
+      voice=vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService&&v.default)||vs.find(v=>/en[-_]US/i.test(v.lang)&&v.localService)||null};
     pick(); if(ss.addEventListener)ss.addEventListener('voiceschanged',pick);
-    return{stop:()=>ss.cancel(),speak:(t,r)=>new Promise((res,rej)=>{
+    /* iPhone: make speech play even with Silent mode on */
+    let keep=null;
+    const unlock=()=>{
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+      try{if(!keep){keep=new Audio('data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');keep.loop=true;keep.setAttribute('playsinline','')}
+        const p=keep.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+    };
+    const release=()=>{try{keep&&keep.pause()}catch(e){}};
+    /* Speak one piece of text. Gives up (and retries with the phone's default voice) if nothing starts. */
+    const speak=(t,r)=>new Promise((res,rej)=>{
       const u=new SpeechSynthesisUtterance(t);
-      const chosen=S.voice&&ss.getVoices().find(x=>x.voiceURI===S.voice);
-      if(chosen||voice)u.voice=chosen||voice; u.lang=(chosen&&chosen.lang)||'en-US'; u.rate=r;
-      u.onend=()=>res(); u.onerror=e=>rej(e); ss.speak(u)})};
+      const chosen=useVoices&&S.voice&&ss.getVoices().find(x=>x.voiceURI===S.voice);
+      const v=chosen||(useVoices?voice:null);
+      if(v)u.voice=v; u.lang=(v&&v.lang)||'en-US'; u.rate=r;
+      let started=false, done=false;
+      const finish=(ok,err)=>{if(done)return;done=true;clearTimeout(t1);clearTimeout(t2);ok?res():rej(err)};
+      const t1=setTimeout(()=>{if(!started){ss.cancel();if(v)useVoices=false;finish(false,{error:'nostart'})}},4000);
+      const t2=setTimeout(()=>{ss.cancel();finish(true)},Math.max(10000,t.length*180/(r||1)));
+      u.onstart=()=>{started=true};
+      u.onend=()=>finish(true);
+      u.onerror=e=>finish(false,e);
+      if(ss.paused)ss.resume();
+      ss.speak(u);
+    });
+    return{stop:()=>{ss.cancel()},speak,unlock,release};
   }catch(e){return null}
 })();
 const forSpeech=t=>t.replace(/[‘’`]/g,"'").replace(/—/g,', ').replace(/[()]/g,', ');
@@ -412,6 +432,7 @@ async function readFrom(v,restart){
     return;
   }
   // Website: browser voice, one verse at a time; keeps retrying if something (like a call) interrupts it.
+  WEB.unlock();
   if(restart){WEB.stop();await new Promise(r=>setTimeout(r,150));if(id!==R.run)return}
   let sayIntro=v===0, fails=0;
   while(id===R.run){
@@ -427,6 +448,7 @@ async function readFrom(v,restart){
       fails=0;
     }catch(e){
       if(id!==R.run)return;
+      if(fails===0&&e&&e.error==='nostart')toast('No sound? Turn off Silent mode and turn the volume up');
       if(++fails>40){pauseRead();toast('Read aloud was interrupted');return}
       await new Promise(r=>setTimeout(r,1500));
       continue;
@@ -435,7 +457,7 @@ async function readFrom(v,restart){
     R.v++;
   }
 }
-function pauseRead(){R.run++;R.on=false;if(NS)NS.stop().catch(()=>{});else if(WEB)WEB.stop();plUI()}
+function pauseRead(){R.run++;R.on=false;if(NS)NS.stop().catch(()=>{});else if(WEB){WEB.stop();WEB.release()}plUI()}
 function stopRead(){pauseRead();R.show=false;plUI();markReading()}
 $('readBtn').onclick=()=>{if(!B)return;if(R.show)stopRead();else readFrom(0)};
 $('plPlay').onclick=()=>{R.on?pauseRead():readFrom(R.v)};
@@ -475,7 +497,7 @@ const SAMPLE='A Psalm of David. Jehovah is my shepherd, I do not lack, in pastur
 $('voiceTry').onclick=()=>{
   if(R.on)pauseRead();
   if(NS)NS.play({items:[{id:'sample',text:SAMPLE}],rate:S.rate||1,voice:S.voice||''}).catch(()=>toast('Could not play the sample'));
-  else if(WEB){WEB.stop();WEB.speak(SAMPLE,S.rate||1).catch(()=>{})}
+  else if(WEB){WEB.unlock();WEB.stop();WEB.speak(SAMPLE,S.rate||1).then(()=>WEB.release(),()=>{WEB.release();toast('No sound? Turn off Silent mode and turn the volume up')})}
   else toast('Read aloud isn’t available here');
 };
 $('voiceMore').onclick=()=>{if(VPLAT==='ios'){toast('Settings → Accessibility → Spoken Content → Voices');}else if(NS)NS.openSettings().catch(()=>{})};
