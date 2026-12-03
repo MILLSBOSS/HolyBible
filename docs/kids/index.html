@@ -93,6 +93,27 @@ svg{display:block}
  #colorS .tray{width:300px;height:calc(100% - 70px);border-top:0;border-left:3px solid var(--line);overflow-y:auto}
  #colorS .brushes{flex-wrap:wrap;overflow:visible;justify-content:center}
 }
+/* iPad and other big screens */
+@media (min-width:700px){
+ .bar h1{font-size:36px}.bar h2{font-size:30px}
+ .ib{width:56px;height:56px}
+ .hero img{width:150px;height:166px}.hero p{font-size:22px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px}
+ .card b{font-size:18px}
+ .story{max-width:820px}
+ .story img{width:min(100%,520px)}
+ .story p.t{font-size:26px}
+ .talk{font-size:22px}
+ .big{min-height:70px;font-size:28px}
+ .tool{min-width:80px;height:62px;font-size:14px}.tool svg{width:32px;height:32px}
+ .sizes{height:62px}.sizes button{width:50px;height:52px}
+ .brushes{flex-wrap:wrap;justify-content:center;overflow:visible;gap:4px}
+ .brush,.brush svg{width:52px;height:104px}
+}
+@media (orientation:landscape) and (min-width:700px){
+ .brush,.brush svg{width:46px;height:96px}
+ .tools{flex-direction:row}
+}
 /* dialogs, toast */
 .dlg{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(20,30,60,.45);padding:20px}
 .dlg.on{display:flex}
@@ -307,20 +328,25 @@ function fill(x,y){
   ctx.putImageData(img,minX,minY);changed();
 }
 /* painting with a brush */
-let drawing=false,last=null,pid=null;
+let drawing=false,last=null,pid=null,penAt=0,lastPressure=.5;
+const palm=e=>e.pointerType==='touch'&&Date.now()-penAt<4000;
 function pos(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*CW/r.width,(e.clientY-r.top)*CH/r.height]}
 $('paper').addEventListener('pointerdown',e=>{
-  if(!mask)return;e.preventDefault();const [x,y]=pos(e);
+  if(!mask)return;e.preventDefault();
+  if(e.pointerType==='pen')penAt=Date.now();
+  if(palm(e))return;            // ignore a resting hand while the Apple Pencil is in use
+  const [x,y]=pos(e);
   if(tool==='fill'){fill(x,y);return}
-  if(pid!==null)return;pid=e.pointerId;$('paper').setPointerCapture(pid);
-  pushUndo();drawing=true;last=[x,y];stroke(x,y,x+.1,y+.1);
+  if(pid!==null)return;pid=e.pointerId;try{$('paper').setPointerCapture(pid)}catch(err){}
+  pushUndo();drawing=true;last=[x,y];lastPressure=e.pointerType==='pen'?(e.pressure||.5):.5;stroke(x,y,x+.1,y+.1);
 });
-$('paper').addEventListener('pointermove',e=>{if(!drawing||e.pointerId!==pid)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];
-  for(const ce of ev){const [x,y]=pos(ce);stroke(last[0],last[1],x,y);last=[x,y]}});
+$('paper').addEventListener('pointermove',e=>{if(!drawing||e.pointerId!==pid)return;let ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev||!ev.length)ev=[e];
+  if(e.pointerType==='pen')penAt=Date.now();
+  for(const ce of ev){const [x,y]=pos(ce);if(ce.pointerType==='pen')lastPressure=lastPressure*.6+(ce.pressure||.5)*.4;stroke(last[0],last[1],x,y);last=[x,y]}});
 const endStroke=e=>{if(e.pointerId!==pid)return;drawing=false;pid=null;changed()};
 $('paper').addEventListener('pointerup',endStroke);$('paper').addEventListener('pointercancel',endStroke);
 function stroke(x0,y0,x1,y1){const c=tool==='erase'?[255,255,255]:rgb(color);
-  ctx.strokeStyle=`rgb(${c[0]},${c[1]},${c[2]})`;ctx.lineWidth=tool==='erase'?size*1.4:size;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=`rgb(${c[0]},${c[1]},${c[2]})`;const pr=.45+lastPressure*1.1;ctx.lineWidth=(tool==='erase'?size*1.4:size)*pr;ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
 
 $('clearBtn').onclick=()=>$('clearDlg').classList.add('on');

@@ -1,5 +1,5 @@
 HOLY BIBLE - YOUNG'S LITERAL TRANSLATION
-Printable book + iPhone and Android app
+Printable book + iPhone, iPad and Android apps
 =========================================
 
 WHAT'S IN THIS FOLDER
@@ -75,6 +75,16 @@ iPHONE - 3 WAYS
 
 
 -----------------------------------------
+iPAD
+-----------------------------------------
+
+  Both apps (the Bible app and the kids app) are full iPad apps, so they
+  are not stretched iPhone apps. Install them on an iPad exactly the same
+  way as on an iPhone: the website + Add to Home Screen, or the .ipa
+  files with Sideloadly. They work in portrait and landscape.
+
+
+-----------------------------------------
 ANDROID - 2 WAYS
 -----------------------------------------
 
@@ -107,6 +117,9 @@ KIDS APP - MY BIBLE STORYBOOK
   - Undo (curved arrow), Start over (trash can), Save to Photos (down arrow).
   - Every picture saves by itself. Colored pictures get a green check
     on the story list.
+
+  iPad: everything is bigger, and it works with Apple Pencil. Press
+  harder for a thicker line. A hand resting on the screen won't paint.
 
   Install it the same ways as the Bible app:
     Website: https://millsboss.github.io/HolyBible/kids/  then Add to Home Screen

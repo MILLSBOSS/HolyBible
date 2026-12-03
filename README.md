@@ -1,6 +1,6 @@
 # Holy Bible — Young's Literal Translation
 
-A free Bible reader app for iPhone and Android, plus a printable copy of the full Bible.
+A free Bible reader app for iPhone, iPad and Android, plus a printable copy of the full Bible.
 The text is Robert Young's word-for-word translation of the Hebrew and Greek (1862, revised 1898), which is public domain.
 
 **Features:** all 66 books, works with no internet, **built-in read aloud** (uses the phone's own voice, follows along verse by verse, with speed control; in the iPhone and Android apps it keeps reading in the background and during phone calls; choose from Google's voices on Android or Apple's Premium voices on iPhone), save pages with a ribbon bookmark, highlight verses in four colours, a "My Bible" list of saved pages and highlights, full-text search, text size, and White, Paper or Night pages.
@@ -32,7 +32,7 @@ It gets its own icon, opens full screen, and works offline. The app's **Aa** set
 
 ## 🖍️ Kids app: My Bible Storybook
 
-30 Bible stories for children to **read**, **hear** ("Read to me") and **color**. Kids pick a colored **paintbrush**, then **tap to fill** an area or **paint** freely, with three brush sizes, a rainbow brush, an eraser and undo. Pictures save automatically, and the 💾 button saves the finished picture to Photos.
+30 Bible stories for children to **read**, **hear** ("Read to me") and **color**. Works on **iPhone, iPad and Android**. On iPad it supports **Apple Pencil**: press harder for a thicker line, and a resting hand is ignored. Kids pick a colored **paintbrush**, then **tap to fill** an area or **paint** freely, with three brush sizes, a rainbow brush, an eraser and undo. Pictures save automatically, and the 💾 button saves the finished picture to Photos.
 
 - **Website / home screen (free):** https://millsboss.github.io/HolyBible/kids/. Open it, then use **Add to Home Screen** (Safari Share button, or Chrome ⋮ menu).
 - **iPhone app:** [Bible-Storybook-Kids.ipa](../../releases/latest/download/Bible-Storybook-Kids.ipa). Install it with Sideloadly, the same way as the Bible app.
