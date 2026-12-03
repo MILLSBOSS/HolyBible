@@ -1,0 +1,22 @@
+{
+  "name": "bible-storybook-kids",
+  "version": "1.0.0",
+  "private": true,
+  "description": "My Bible Storybook - kids' Bible stories to read, hear and color (iPhone and Android)",
+  "scripts": {
+    "sync": "npx cap sync",
+    "android": "npx cap open android",
+    "ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/share": "^8.0.3",
+    "bible-speech": "file:../plugins/bible-speech"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3"
+  }
+}

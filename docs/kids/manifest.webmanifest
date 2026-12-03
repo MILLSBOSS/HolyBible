@@ -1,0 +1,17 @@
+{
+  "name": "My Bible Storybook",
+  "short_name": "Bible Storybook",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2f6fd6",
+  "theme_color": "#2f6fd6",
+  "description": "30 Bible stories for kids to read, hear and color.",
+  "categories": ["kids", "education", "books"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

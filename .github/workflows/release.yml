@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['docs/**', 'ios/**', 'android/**', 'print/**', 'bundle/**', 'capacitor.config.json', 'package.json', '.github/workflows/release.yml']
+    paths: ['docs/**', 'ios/**', 'android/**', 'kids-app/**', 'plugins/**', 'print/**', 'bundle/**', 'capacitor.config.json', 'package.json', '.github/workflows/release.yml']
 permissions:
   contents: write
 jobs:
@@ -57,8 +57,51 @@ jobs:
         with:
           name: apk
           path: HolyBible-YLT.apk
+  kids-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd kids-app && npm ci && npx cap sync ios
+      - name: Build kids iPhone app (unsigned)
+        run: |
+          xcodebuild -project kids-app/ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package .ipa
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg/Payload"
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/App.app" "$RUNNER_TEMP/pkg/Payload/"
+          cd "$RUNNER_TEMP/pkg" && zip -qry "$GITHUB_WORKSPACE/Bible-Storybook-Kids.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kids-ipa
+          path: Bible-Storybook-Kids.ipa
+  kids-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: cd kids-app && npm ci && npx cap sync android
+      - run: chmod +x kids-app/android/gradlew && cd kids-app/android && ./gradlew assembleDebug --no-daemon
+      - run: cp kids-app/android/app/build/outputs/apk/debug/app-debug.apk Bible-Storybook-Kids.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kids-apk
+          path: Bible-Storybook-Kids.apk
   release:
-    needs: [ios, android]
+    needs: [ios, android, kids-ios, kids-android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +118,8 @@ jobs:
           cp src/print/*.pdf "$B/Print/"
           cp HolyBible-YLT.ipa "$B/iPhone App/"
           cp HolyBible-YLT.apk "$B/Android App/"
+          mkdir -p "$B/Kids App (Bible Storybook)"
+          cp Bible-Storybook-Kids.ipa Bible-Storybook-Kids.apk "$B/Kids App (Bible Storybook)/"
           (cd src && git archive --format=tar HEAD -- . ':!print' ':!bundle' ':!tools') | tar -x -C "$B/App Source Code"
           zip -qr HolyBible-All-In-One.zip "$B"
           ls -la HolyBible-All-In-One.zip
@@ -84,7 +129,7 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: v1.0.${{ github.run_number }}
         run: |
-          gh release create "$TAG" HolyBible-All-In-One.zip HolyBible-YLT.ipa HolyBible-YLT.apk \
+          gh release create "$TAG" HolyBible-All-In-One.zip HolyBible-YLT.ipa HolyBible-YLT.apk Bible-Storybook-Kids.ipa Bible-Storybook-Kids.apk \
             --repo "$REPO" --latest \
             --title "Holy Bible YLT $TAG" \
-            --notes "HolyBible-All-In-One.zip has everything (both PDFs, iPhone and Android apps, source code, instructions). iPhone: HolyBible-YLT.ipa (install with Sideloadly or AltStore, see README). Android: HolyBible-YLT.apk (tap to install)."
+            --notes "HolyBible-All-In-One.zip has everything (both PDFs, iPhone and Android apps, source code, instructions). iPhone: HolyBible-YLT.ipa (install with Sideloadly or AltStore, see README). Android: HolyBible-YLT.apk (tap to install). Kids coloring app: Bible-Storybook-Kids.ipa / Bible-Storybook-Kids.apk."

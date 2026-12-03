@@ -11,6 +11,7 @@ WHAT'S IN THIS FOLDER
 
   iPhone App/HolyBible-YLT.ipa                   iPhone app file
   Android App/HolyBible-YLT.apk                  Android app file
+  Kids App (Bible Storybook)/                    Kids' read-and-color app (.ipa iPhone, .apk Android)
   App Source Code/                               The full app project (same as GitHub)
 
   Online: https://github.com/MILLSBOSS/HolyBible
@@ -91,6 +92,26 @@ ANDROID - 2 WAYS
   1. Send HolyBible-YLT.apk to the phone (email, Google Drive or USB).
   2. Tap it. If asked, allow "Install unknown apps" for that app, then go back.
   3. Tap Install.
+
+
+-----------------------------------------
+KIDS APP - MY BIBLE STORYBOOK
+-----------------------------------------
+
+  30 Bible stories for children to read, hear and color.
+  - Tap a story card, then read it together or tap "Read to me".
+  - Tap "Color it!". Pick a colored paintbrush at the bottom:
+      Fill   = tap an area to fill it with color
+      Paint  = draw with the brush (small, medium or big)
+      Eraser = rub color off.  The rainbow brush paints every color!
+  - Undo (curved arrow), Start over (trash can), Save to Photos (down arrow).
+  - Every picture saves by itself. Colored pictures get a green check
+    on the story list.
+
+  Install it the same ways as the Bible app:
+    Website: https://millsboss.github.io/HolyBible/kids/  then Add to Home Screen
+    iPhone:  Bible-Storybook-Kids.ipa with Sideloadly
+    Android: tap Bible-Storybook-Kids.apk
 
 
 -----------------------------------------
