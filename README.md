@@ -32,7 +32,7 @@ It gets its own icon, opens full screen, and works offline. The app's **Aa** set
 
 ## 🖍️ Kids app: My Bible Storybook
 
-30 Bible stories for children to **read**, **hear** ("Read to me") and **color**. Works on **iPhone, iPad and Android**. On iPad it supports **Apple Pencil**: press harder for a thicker line, and a resting hand is ignored. Kids pick a colored **paintbrush**, then **tap to fill** an area or **paint** freely, with three brush sizes, a rainbow brush, an eraser and undo. Pictures save automatically, and the 💾 button saves the finished picture to Photos.
+30 Bible stories for children to **read**, **hear** ("Read to me") and **color**. Works on **iPhone, iPad and Android**. On iPad it supports **Apple Pencil**: press harder for a thicker line, and a resting hand is ignored. Kids pick a colored **paintbrush**, then **tap to fill** an area or **paint**. Paint **stays inside the lines** of the shape the child started in (the 🔒 Inside button turns this off). There are three brush sizes, a rainbow brush, an eraser and undo. Pictures save automatically, and the 💾 button saves the finished picture to Photos.
 
 - **Website / home screen (free):** https://millsboss.github.io/HolyBible/kids/. Open it, then use **Add to Home Screen** (Safari Share button, or Chrome ⋮ menu).
 - **iPhone app:** [Bible-Storybook-Kids.ipa](../../releases/latest/download/Bible-Storybook-Kids.ipa). Install it with Sideloadly, the same way as the Bible app.

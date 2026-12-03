@@ -169,6 +169,7 @@ svg{display:block}
       <button class="tool" id="tFill" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15c0 2-1 3-1.5 3S17 17 17 15c0-1.2 1.5-3 1.5-3S20 13.8 20 15z"/></svg>Fill</button>
       <button class="tool" id="tPaint" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M18 3l3 3-9 9-3-3z"/><path d="M9 12c-3 0-5 2-5 5 0 1.5-1 2.5-2 3 4 1 9 0 9-5"/></svg>Paint</button>
       <button class="tool" id="tErase" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 17l8-8 7 7-4 4H7z"/><path d="M14 20h7"/></svg>Eraser</button>
+      <button class="tool" id="tInside" aria-pressed="true" aria-label="Stay inside the lines"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Inside</button>
       <div class="sizes" id="sizes"><button data-s="14" aria-label="Small brush"><i style="width:8px;height:8px"></i></button><button data-s="32" aria-label="Medium brush" aria-pressed="true"><i style="width:15px;height:15px"></i></button><button data-s="64" aria-label="Big brush"><i style="width:24px;height:24px"></i></button></div>
     </div>
     <div class="brushes" id="brushes" role="radiogroup" aria-label="Paint colors"></div>
@@ -271,6 +272,10 @@ $('tFill').onclick=()=>setTool('fill');$('tPaint').onclick=()=>setTool('paint');
 $('sizes').onclick=e=>{const b=e.target.closest('button');if(!b)return;size=+b.dataset.s;
   $('sizes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(tool==='fill')setTool('paint')};
 setTool('fill');
+function insideUI(){const b=$('tInside');b.setAttribute('aria-pressed',inside);
+  b.querySelector('svg').innerHTML=inside?'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>':'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>';
+  b.lastChild.textContent=inside?'Inside':'Free'}
+$('tInside').onclick=()=>{inside=!inside;try{localStorage.setItem('kids-inside',inside?'1':'0')}catch(e){}insideUI();toast(inside?'Paint stays inside the lines':'Paint anywhere')};
 
 function loadImg(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 async function openColor(i){
@@ -303,11 +308,11 @@ async function persist(){
 function rgb(c){if(c==='rainbow'){hue=(hue+47)%360;return hsl(hue,85,58)}const n=parseInt(c.slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 function hsl(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0)*255|0,f(8)*255|0,f(4)*255|0]}
 
-/* tap-to-fill: fills the area enclosed by the black lines of the drawing */
-function fill(x,y){
-  if(!mask)return;x|=0;y|=0;
+/* find the shape (area enclosed by the black outlines) under a point */
+function regionAt(x,y){
+  if(!mask)return null;x=Math.max(0,Math.min(CW-1,x|0));y=Math.max(0,Math.min(CH-1,y|0));
   let start=y*CW+x;
-  if(mask[start]){let best=-1,bd=1e9;for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=CW||yy>=CH)continue;const q=yy*CW+xx;if(!mask[q]&&dx*dx+dy*dy<bd){bd=dx*dx+dy*dy;best=q}}if(best<0)return;start=best}
+  if(mask[start]){let best=-1,bd=1e9;for(let dy=-10;dy<=10;dy++)for(let dx=-10;dx<=10;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=CW||yy>=CH)continue;const q=yy*CW+xx;if(!mask[q]&&dx*dx+dy*dy<bd){bd=dx*dx+dy*dy;best=q}}if(best<0)return null;start=best}
   const reg=new Uint8Array(CW*CH), stack=[start]; reg[start]=1;
   let minX=CW,maxX=0,minY=CH,maxY=0;
   while(stack.length){const p=stack.pop();let xx=p%CW,yy=(p/CW)|0;
@@ -317,15 +322,33 @@ function fill(x,y){
     for(let i=l;i<=r;i++){const q=yy*CW+i;reg[q]=1;
       if(yy>0){const u=q-CW;if(!mask[u]&&!reg[u]){reg[u]=1;stack.push(u)}}
       if(yy<CH-1){const dn=q+CW;if(!mask[dn]&&!reg[dn]){reg[dn]=1;stack.push(dn)}}}}
-  // grow 3px under the outlines so no white edge shows
+  // reach 3px under the outlines so no white edge shows
   minX=Math.max(0,minX-3);minY=Math.max(0,minY-3);maxX=Math.min(CW-1,maxX+3);maxY=Math.min(CH-1,maxY+3);
   for(let g=0;g<3;g++){const add=[];for(let yy=minY;yy<=maxY;yy++)for(let xx=minX;xx<=maxX;xx++){const q=yy*CW+xx;if(reg[q]||!mask[q])continue;
-    if((xx>0&&reg[q-1]===1)||(xx<CW-1&&reg[q+1]===1)||(yy>0&&reg[q-CW]===1)||(yy<CH-1&&reg[q+CW]===1))add.push(q)}for(const q of add)reg[q]=1}
+    if((xx>0&&reg[q-1])||(xx<CW-1&&reg[q+1])||(yy>0&&reg[q-CW])||(yy<CH-1&&reg[q+CW]))add.push(q)}for(const q of add)reg[q]=1}
+  return{reg,minX,minY,maxX,maxY};
+}
+/* tap-to-fill */
+function fill(x,y){
+  const R0=regionAt(x,y);if(!R0)return;const {reg,minX,minY,maxX,maxY}=R0;
   pushUndo();
   const [R,G,B]=tool==='erase'?[255,255,255]:rgb(color);
   const w=maxX-minX+1,h=maxY-minY+1,img=ctx.getImageData(minX,minY,w,h),d=img.data;
   for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){if(reg[(yy+minY)*CW+xx+minX]){const j=(yy*w+xx)*4;d[j]=R;d[j+1]=G;d[j+2]=B;d[j+3]=255}}
   ctx.putImageData(img,minX,minY);changed();
+}
+/* "stay inside the lines": a stencil of the shape where the stroke started */
+let inside=true; try{inside=localStorage.getItem('kids-inside')!=='0'}catch(e){}
+let stencil=null, stencilBox=null;
+const scratch=document.createElement('canvas'), sx=scratch.getContext('2d');
+function makeStencil(x,y){
+  stencil=null;stencilBox=null;if(!inside)return;
+  const R0=regionAt(x,y);if(!R0)return;const {reg,minX,minY,maxX,maxY}=R0;
+  const w=maxX-minX+1,h=maxY-minY+1;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d');
+  const img=cx.createImageData(w,h),d=img.data;
+  for(let yy=0;yy<h;yy++){const row=(yy+minY)*CW+minX;for(let xx=0;xx<w;xx++)if(reg[row+xx])d[(yy*w+xx)*4+3]=255}
+  cx.putImageData(img,0,0);stencil=c;stencilBox=[minX,minY,maxX,maxY];
 }
 /* painting with a brush */
 let drawing=false,last=null,pid=null,penAt=0,lastPressure=.5;
@@ -338,16 +361,33 @@ $('paper').addEventListener('pointerdown',e=>{
   const [x,y]=pos(e);
   if(tool==='fill'){fill(x,y);return}
   if(pid!==null)return;pid=e.pointerId;try{$('paper').setPointerCapture(pid)}catch(err){}
+  makeStencil(x,y);
+  if(inside&&!stencil){pid=null;return}
   pushUndo();drawing=true;last=[x,y];lastPressure=e.pointerType==='pen'?(e.pressure||.5):.5;stroke(x,y,x+.1,y+.1);
 });
 $('paper').addEventListener('pointermove',e=>{if(!drawing||e.pointerId!==pid)return;let ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev||!ev.length)ev=[e];
   if(e.pointerType==='pen')penAt=Date.now();
   for(const ce of ev){const [x,y]=pos(ce);if(ce.pointerType==='pen')lastPressure=lastPressure*.6+(ce.pressure||.5)*.4;stroke(last[0],last[1],x,y);last=[x,y]}});
-const endStroke=e=>{if(e.pointerId!==pid)return;drawing=false;pid=null;changed()};
+const endStroke=e=>{if(e.pointerId!==pid)return;const was=drawing;drawing=false;pid=null;stencil=null;if(was)changed()};
 $('paper').addEventListener('pointerup',endStroke);$('paper').addEventListener('pointercancel',endStroke);
 function stroke(x0,y0,x1,y1){const c=tool==='erase'?[255,255,255]:rgb(color);
-  ctx.strokeStyle=`rgb(${c[0]},${c[1]},${c[2]})`;const pr=.45+lastPressure*1.1;ctx.lineWidth=(tool==='erase'?size*1.4:size)*pr;ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke()}
+  const pr=.45+lastPressure*1.1, lw=(tool==='erase'?size*1.4:size)*pr, style=`rgb(${c[0]},${c[1]},${c[2]})`;
+  if(!stencil){ctx.strokeStyle=style;ctx.lineWidth=lw;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();return}
+  // bounding box of this piece, limited to the shape
+  const pad=lw/2+2;
+  let bx0=Math.max(stencilBox[0],Math.floor(Math.min(x0,x1)-pad)),by0=Math.max(stencilBox[1],Math.floor(Math.min(y0,y1)-pad));
+  let bx1=Math.min(stencilBox[2]+1,Math.ceil(Math.max(x0,x1)+pad)),by1=Math.min(stencilBox[3]+1,Math.ceil(Math.max(y0,y1)+pad));
+  const w=bx1-bx0,h=by1-by0;if(w<=0||h<=0)return;
+  if(scratch.width<w||scratch.height<h){scratch.width=Math.max(w,scratch.width);scratch.height=Math.max(h,scratch.height)}
+  sx.globalCompositeOperation='source-over';sx.clearRect(0,0,w,h);
+  sx.strokeStyle=style;sx.lineWidth=lw;sx.lineCap='round';sx.lineJoin='round';
+  sx.beginPath();sx.moveTo(x0-bx0,y0-by0);sx.lineTo(x1-bx0,y1-by0);sx.stroke();
+  sx.globalCompositeOperation='destination-in';
+  sx.drawImage(stencil,bx0-stencilBox[0],by0-stencilBox[1],w,h,0,0,w,h);
+  sx.globalCompositeOperation='source-over';
+  ctx.drawImage(scratch,0,0,w,h,bx0,by0,w,h);
+}
 
 $('clearBtn').onclick=()=>$('clearDlg').classList.add('on');
 $('clrNo').onclick=()=>$('clearDlg').classList.remove('on');
@@ -386,6 +426,7 @@ addEventListener('hashchange',route);
 /* offline website */
 try{if('serviceWorker' in navigator&&!NATIVE&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
+insideUI();
 fetch('stories.json').then(r=>r.json()).then(d=>{STORIES=d;route()}).catch(()=>{$('grid').textContent='Could not load the stories. Please reopen the app.'});
 }
 </script>

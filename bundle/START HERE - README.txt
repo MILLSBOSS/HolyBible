@@ -113,6 +113,10 @@ KIDS APP - MY BIBLE STORYBOOK
   - Tap "Color it!". Pick a colored paintbrush at the bottom:
       Fill   = tap an area to fill it with color
       Paint  = draw with the brush (small, medium or big)
+               Paint stays INSIDE THE LINES of the shape you start in,
+               so going over an outline won't color the next part.
+      Inside = the lock button. Tap it to turn "stay inside the
+               lines" off (Free) or back on.
       Eraser = rub color off.  The rainbow brush paints every color!
   - Undo (curved arrow), Start over (trash can), Save to Photos (down arrow).
   - Every picture saves by itself. Colored pictures get a green check
